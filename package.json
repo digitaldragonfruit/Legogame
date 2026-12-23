@@ -1,0 +1,15 @@
+{
+  "name": "lego-phone",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node dev/server.mjs",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@netlify/blobs": "^11.1.15"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

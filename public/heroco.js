@@ -1,0 +1,30 @@
+'use strict';
+/* Renting out heroes, the team as the face of a company, and the people who work for the big villains */
+SERV.hero = {n:'Hero company',team:1,sk:{},tier:[[1,0]],ch:3,fair:6000,mat:300,cap:.9,pay:600,sz:.75,w:'Agent',it:'booking',ph:'Rent a hero'};
+const heroCo = () => S.cos.find(c=>c.t==='Service'&&c.k==='hero'&&!c.out&&c.live);
+const fitM = () => S.team?S.team.m.filter(m=>m.hp>=40):[], heroCap = () => sum(fitM(),m=>.8+mPow(m)/18);
+const heroQ = () => {const f=fitM();return f.length?cl((sum(f,mPow)/f.length-7)*.018+S.team.love*.0015,-.3,.4):-.5};
+// Famous powers cost more to rent, about as much as they cost to keep
+const heroPrem = () => {const f=fitM();return f.length?cl(sum(f,mPay)/f.length/3000,1,60):1};
+const teamLook = () => S.team?Math.round(sideP(fitM().map(m=>({P:mPow(m),hp:1})))+S.team.base):0;
+const newJobsH = () => {const s=teamLook(),l=HJOBS.map((j,i)=>i).filter(i=>HJOBS[i][1]<=s+4);return pick(Math.min(3,l.length),l.length).map(i=>l[i])};
+const hjN = (j,s) => cl(4+Math.round((j[1]-s)/3)+(M().c>0?1:0),1,6);
+V2.heroes = c => {const t=S.team;if(!t)return sec('',card(`<b class="q">You need a team</b><p>Nobody rents out an empty room.</p>${btn('Start a super team',has('team')?'open|team':'store|team','b')}`));c.hj??=newJobsH();const s=teamLook();return sec('Who you can send',list(t.m.map(m=>row(m.n,m.hp<40?'<span class="dn">Too hurt to work</span>':m.p?m.p.n:'No powers','Strength '+mPow(m),'open|team|people',face({...m,ph:per(m.pid)?.ph}))).join('')||row('Nobody yet','','','open|team|people'))+sm(`Stronger heroes can do more bookings.${heroPrem()>1.05?` People pay about ${heroPrem().toFixed(1)} times your price for this team.`:''} ${t.love<-20?'People are scared of your team, so families don’t book them.':t.love>30?'People love your team, so more of them call.':''}`))+
+ sec('Big bookings today',c.hjd===S.day?card('<b>They already did a big one today.</b>'):c.hj.length?c.hj.map(i=>{const j=HJOBS[i],g=fitM().filter(m=>j[4]>0?m.mor>=30:j[4]<0?m.mor<=55:true);return card(`<b class="q">${j[0]}</b>${kv('Pays',usd(j[2]))}${kv('What people will think',j[3]>4?'They’ll love it':j[3]>0?'They’ll like it':j[3]<-4?'They’ll hate it':'They won’t like it')}${g.length?`<p><b>${rollUp(hjN(j,s))} and it goes well.</b></p>${dice('hjgo|'+i)}`:`<p>${j[4]<0?'Your people are too good for this one.':'Nobody on your team wants to.'}</p>`}`)}).join(''):card('<p>Nobody big called today.</p>'))+
+ sec('Make them stronger',card(`<p>Serum from your medicine company and suits from your suit company work on them. So does training.</p>${btn('Open the team','open|team|people','w')}`))+sec('The face of a company',faceBox())};
+A.hjgo = (i,v) => {v=val(v);const c=S.co,j=HJOBS[+i],t=S.team;if(!t||c.hjd===S.day)return;c.hjd=S.day;const ok=v>=hjN(j,teamLook());if(ok){c.funds+=j[2];t.love=cl(t.love+j[3],-100,100);c.pop[0]=Math.min(100,c.pop[0]+3);addFame(Math.abs(j[3])*.25);if(j[4]<0)morals(-3);if(Math.abs(j[3])>7)headline(t.n+' on every channel',j[0]+'.');return sheet('say','They were perfect',`You rolled a ${v}. ${usd(j[2])} for ${esc(c.n)}.`)}const m=any(fitM());if(m&&j[1]>9)m.hp=Math.max(10,m.hp-30);t.love=cl(t.love-Math.abs(j[3])-2,-100,100);sheet('say',m?m.n+' said the wrong thing':'It went wrong',`You rolled a ${v}. It was live. The client wants their money back.`)};
+/* the face of a company */
+const faceFx = () => {const l=S.team?.love||0;return l>=0?.05+l/250:l<-25?.12:-.08};
+// A hero company in the same group does this for free
+const heroMate = c => c.k!=='hero'&&mates(c).some(x=>x.k==='hero'&&x.live), isFace = c => !!S.team&&(c.face||heroMate(c));
+const faceBox = () => {const l=S.cos.filter(c=>c.live&&!c.out&&c.k!=='hero'&&['Service','Manufacturing','Software','Corp'].includes(c.t)),bad=S.team.love<-25;return card(`<p>${bad?'People are afraid of your team. Rivals back off, and even the families think twice.':'Put your team on the posters. If the city loves them, people buy.'} It costs that company ${usd(FACEC)} a day.</p>${l.map(c=>opt(!!isFace(c),heroMate(c)?'':'face|'+c.id,esc(c.n),heroMate(c)?'Free, because they’re in the same group as your hero company':c.face?`Your heroes advertise its ${low1(kName(c))}`:'Your heroes would advertise its '+low1(kName(c)),'',heroMate(c))).join('')}${S.lab?opt(!!S.lab.face,'labface','The side business',bad?'Nobody robs you. The police notice':'Needs a team people are afraid of','',!bad&&!S.lab.face):''}${!l.length&&!S.lab?sm('You don’t have another company yet.'):''}`)};
+A.face = id => {const c=S.cos.find(c=>c.id==id);if(c){c.face=c.face?0:1;if(c.face)headline(S.team.n+' joins '+c.n,'Their faces are on everything.')}};
+A.labface = () => {S.lab.face=S.lab.face?0:1};
+function faceMorning(o){const t=S.team,hc=heroCo();if(hc&&t)hc.hj=newJobsH();for(const c of S.cos)if(isFace(c)){if(!t){c.face=0;continue}if(!heroMate(c))c.funds-=FACEC;if(t.love<-25){for(const r of c.riv||[])if(!r.city)r.s=Math.max(.3,r.s*.97)}else if(c.pop)c.pop[0]=Math.min(100,c.pop[0]+t.love/90)}
+ if(S.lab?.face){if(!t||t.love>=-25)S.lab.face=0;else{S.lab.safe=2;S.lab.heat=cl(S.lab.heat+1.2,0,100);for(const f of ['w','e'])if(S.fam[f]<20)S.fam[f]+=1;if(Math.random()<.12)o.push(['Somebody was going to rob a dealer. Then they saw who was standing next to him.'])}}}
+
+/* people who work for the big villains. Every game deals out new bosses and new powers. */
+const hens = () => {if(!S.hen){const n=pick(HENCH.length,HENCH.length).map(i=>HENCH[i]),b=[...VILL,...VILL2];S.hen=n.map((x,i)=>{const p=Math.random()<.6?rollPow(Math.random()<.85):null;return {n:x,b:b[i%b.length][0],p,P:4+(p?{C:2,B:5,A:8,S:11}[p.c]:ri(0,2))}})}return S.hen};
+const freeH = () => hens().filter(h=>!S.gone.includes(h.n)&&!S.cell.includes(h.n)), henchOf = b => freeH().filter(h=>h.b===b||S.gone.includes(h.b)&&seedOf(h.n)%5===seedOf(b)%5);
+const henF = h => foeF([h.n,h.P,h.p?.k||'',h.p?.n||any(['A crowbar','A chain','Brass knuckles']),h.p?.up||'',h.p?.dn||'',800+h.P*120]);
+const withHench = (v,odds=.5) => {const l=henchOf(v[0]);return l.length&&Math.random()<odds?[foeF(v),henF(any(l))]:[foeF(v)]};

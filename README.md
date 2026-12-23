@@ -1,0 +1,42 @@
+# Lego phone
+
+A phone for your minifigure. The game happens on the table with real minifigures, real dice and real pieces. The phone keeps track of the money, the clock, the city and everybody in it.
+
+## Put it online
+
+1. In Netlify, choose **Add new project**, then **Import an existing project**, and pick this repository.
+2. Leave the settings as they are. `netlify.toml` already has them.
+3. Press **Deploy**. Saving works right away, with no database or keys to set up.
+
+Every push to `main` puts a new version online. Games in progress are kept.
+
+There are no passwords on player names: anybody who can open the site can play as anybody. To keep strangers out, set a site password in Netlify under **Project configuration > General > Visitor access**.
+
+## Run it on your computer
+
+```
+npm install
+npm run dev
+```
+
+Then open http://localhost:8888. Games made this way are gone when you stop it.
+
+`npm test` checks the shared clock, votes, parties and saves.
+
+## Where things are
+
+| Folder | What it is |
+| --- | --- |
+| `public/` | The phone. Plain HTML, CSS and scripts, with no build step. `index.html` lists the scripts in the order they load |
+| `public/net.js` | Names, parties, rules, saving and staying in step with the other phones |
+| `public/data*.js`, `trade.js` | Names, prices, jobs, odds and other lists. Start here to change a number |
+| `lib/game.mjs` | What the server does: parties, the clock, skip votes and shared events |
+| `netlify/functions/api.mjs` | Connects the server to Netlify and its storage |
+| `dev/` | A small server for trying it on your computer |
+
+## How the shared game works
+
+- Each player's own life (money, job, companies) is worked out on their phone and saved to the server every few seconds. Any phone can pick up any player.
+- The server keeps the day and night clock, the votes, the rules, the news and any apocalypse.
+- Share prices and city events come from numbers based on the game and the day, so every phone gets the same ones.
+- Test deploys keep their own games, apart from the real ones.

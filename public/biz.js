@@ -1,0 +1,161 @@
+'use strict';
+/* How companies work. Nobody ever sees the hidden numbers, only what sold, what people say and the market share. */
+const PLACE = ['City','Country','World'], ADW = {nat:['National TV ad',8000,3,1],wor:['World campaign',60000,3,2]}, ALLADS = {...ADS,...ADW};
+const kd = c => c.t==='Service'?SERV[c.k]:c.t==='Manufacturing'?FIELDS[c.k]:{};
+const kName = c => c.t==='Corp'?c.kind:c.t==='Manufacturing'?(c.k==='other'?c.desc:kd(c).n):c.t==='Service'?kd(c).n:{Software:'Software',Investing:'Investment firm',Rental:'Rental company'}[c.t];
+const okServ = k => {const v=SERV[k];if(v.team)return (S.team?.m.length||0)>0;if(v.any)return Object.values(S.skills).some(x=>x>=v.any);if(v.or)return Object.entries(v.or).some(([s,n])=>S.skills[s]>=n);return Object.entries(v.sk||{}).every(([s,n])=>S.skills[s]>=n)};
+const needServ = v => v.team?'A super team with somebody in it':v.any?'Any skill at level '+v.any:v.or?Object.entries(v.or).map(x=>x.join(' ')).join(' or '):Object.entries(v.sk).map(x=>x.join(' ')).join(', ')||'No skill needed';
+const avgSk = c => c.team.length?sum(c.team,w=>w.sk)/c.team.length:0;
+const workOf = w => (.6+.1*w.sk)*cl(.55+w.mood/130,.55,1.15);
+const teamWork = c => (c.k==='hero'?Math.min(sum(c.team,workOf)*1.6,heroCap()/.9):sum(c.team,workOf))*cl(1+(c.cm||0)/Math.max(1,c.team.length)*(Math.abs(c.cm)>1?1:1.6),.4,1.6)*(1+.6*(c.up||0));
+const mates = c => c.grp?S.cos.filter(x=>x!==c&&x.grp===c.grp):[], partner = c => {const m=mates(c);return m.find(x=>x.t==='Software')||m[0]};
+const joinQ = c => {const n=mates(c).length;return n?Math.min(.11,.05+.02*n):0};
+const teamQ = c => .82+.045*avgSk(c)+(c.qb||0)+joinQ(c)+(c.t==='Service'&&okServ(c.k)?.03:0)+(c.arc?.07:0)+(c.k==='hero'?heroQ():0);
+const lvls = p => sum(Object.values(p.lv||{}),x=>x);
+const fairOf = p => p.F*(1+.06*lvls(p));
+const prodQ = (c,p) => teamQ(c)+(p.own?-.1+sum(Object.entries(p.lv),([b,n])=>n*(c.want?.includes(b)?.13:.065))+(p.base||0):0)-(p.copied?.12:0);
+const wage = c => sum(c.team,w=>w.pay)*(c.t==='Service'?1+(c.up||0)*.6:1)+(c.mgr?600:0)+(c.prods||[]).filter(p=>p.pm).length*450;
+const avgProfit = c => c.hist.length?sum(c.hist.slice(-7),x=>x)/Math.min(7,c.hist.length):0;
+const coVal = (c=S.co) => {if(!c)return 0;if(c.t==='Corp')return c.priv?c.val:S.px[c.k].at(-1)*STK.find(s=>s[0]===c.k)[2];
+ if(c.t==='Investing')return Math.max(5000,20*Math.max(0,avgProfit(c))+Math.max(0,c.funds-(c.iv.owe||0)));
+ if(c.t==='Rental')return Math.max(5000,c.funds+rentItems(c).reduce((t,x)=>t+x.cost,0)+5*Math.max(0,avgProfit(c)));
+ return Math.max(10000,Math.round((20*Math.max(300,avgProfit(c))+Math.max(0,c.funds)+sum((c.prods||[]).filter(p=>p.own),p=>5000*(1+lvls(p)))+(c.suit?.3*suitSpent(c.suit):0))/1000)*1000)};
+const rentItems = c => [...S.veh.map((v,i)=>({kind:'veh',i,on:v.rent===c.id,n:VEH[v.i][0],cost:VEH[v.i][1],r:.1,ch:.5,lose:.05})),...S.pets.map((p,i)=>({kind:'pets',i,on:p.rent===c.id,n:PETS[p.i][0],cost:PETS[p.i][1],r:.1,ch:.333,lose:.022}))].filter(x=>x.on);
+const newWorker = c => {const top=3+Math.floor((c.pop[0]||0)/14),sk=cl(ri(1,top),1,10),b=c.t==='Service'?kd(c).pay:c.t==='Software'?190:c.t==='Corp'?c.pay0:300;return {n:any(PEOPLE.filter(n=>!c.team.some(w=>w.n===n)&&!(c.cand||[]).some(w=>w.n===n)).concat(c.team.length>18?['New hire']:[])),sk,mood:60,pay:round5(b*(.7+.12*sk))}};
+const newCand = c => {c.cand=[];for(let i=0;i<3;i++)c.cand.push(newWorker(c))};
+const newRival = (c,big) => {const fo=FOE[c.k];if(!big&&fo&&!c.riv.some(r=>r.n===fo)&&!isCEO(fo)&&c.t!=='Corp'&&!(fo==='Stark Industries'&&S.stark==='after')){const st=fo==='Stark Industries',r={n:fo,who:'solid',city:1,big:0,s:st?1.35:1.05,st:st?999:40,pr:st?.92:rnd(.92,1.05),q:st?1.12:1.03,war:0};c.riv.push(r);return r}const n=RNAMES.filter(x=>!c.dead.includes(x)&&!c.riv.some(r=>r.n===x));if(!n.length)return null;const r={n:big?any(['Lex Industries','Hammer Global','Mega Block Corp.'].filter(x=>!c.riv.some(r=>r.n===x))):any(n),who:big?'solid':any(Object.keys(WHO)),big:big?1:0,s:big?2.4:rnd(.5,1.05),st:big?60:ri(3,7),pr:big?.66:rnd(.85,1.12),q:rnd(.92,1.08),war:big?1:0};if(!r.n)return null;c.riv.push(r);return r};
+/* Three kinds of customers look at price, quality and fame differently. */
+const pf = r => cl(2-1.02*r,.02,1.5);
+const att = (r,q,f,aim) => (pf(r)**2.3*q**.7*(aim==='cheap'?1.3:.95)+pf(r)**1.1*q**2.6*(aim==='best'?1.3:.95)+pf(r)**1.4*q*(.65+f/70)*(aim==='trust'?1.3:.95))/3;
+const shareOf = (c,r,q,a,lock) => {const f=c.pop[a]||0,aw=f/(f+25),m=att(r,q,f,c.aim)*aw,k=kd(c),o=sum(c.riv,x=>x.s*att(x.pr,x.q,35))*.5*(k.comp||1)*(lock?.75:1)*[1,1.25,1.5][a]+[0,.5,.9][a];return [m/(m+o+.12),Math.sqrt(aw)]};
+const cityShare = (c,a=0) => {if((c.reach||0)<a||!c.live)return 0;if(c.t==='Service')return shareOf(c,c.price/kd(c).fair,teamQ(c),a)[0]*Math.sqrt(c.pop[a]/(c.pop[a]+25));const ps=(c.prods||[]).filter(p=>!p.big&&p.on);if(c.t==='Software'){const l=c.progs.filter(p=>p.live);return l.length?cl(sum(l,p=>p.h/100)*c.pop[a]/(c.pop[a]+90)*.6,0,.95):0}return ps.length?sum(ps,p=>shareOf(c,p.price/fairOf(p),prodQ(c,p),a,p.lock)[0]*Math.sqrt(c.pop[a]/(c.pop[a]+25)))/Math.max(1,ps.length):0};
+const say2 = (c,r,q,cap,want) => {const l=c.riv.filter(x=>x.pr<r*.85)[0],o=[];o.push(l?`“${l.n} is a lot cheaper.”`:r>1.3?'“Way too expensive for what it is.”':r<.7?'“How is this so cheap? I told all my friends.”':q>1.15?'“Better than anything else in the city.”':q<.9?'“It’s not very good, honestly.”':'“Does what it says. Fair price.”');o.push(want>cap?'“Sold out again by the time I got there.”':want<cap*.5?'“Never heard of them until today.”':c.ads.length?'“Saw them in the paper and had to try it.”':'“My neighbor told me about it.”');return o};
+const effect = (c,e,who) => {
+ const w=c.team?.find(x=>x.n===who),p=(c.progs||[]).find(x=>x.n===who);
+ if(e.f)c.funds+=e.f;if(e.p)c.pop[0]=cl(c.pop[0]+e.p,1,100);if(e.m&&w)w.mood=cl(w.mood+e.m,0,100);if(e.all)c.team.forEach(x=>x.mood=cl(x.mood+e.all,0,100));
+ if(e.q){c.qb=Math.min(.2,(c.qb||0)+e.q);c.qd=6}if(e.w&&w)w.pay=round5(w.pay*1.15);if(e.c)c.cm=(c.cm||0)+e.c;if(e.sk&&w)w.sk=Math.min(10,w.sk+1);if(e.quit&&w&&c.team.length>1)c.team=c.team.filter(x=>x!==w);
+ if(e.h&&p)p.h=cl(p.h+e.h,5,100);if(e.hall)c.progs.forEach(x=>x.h=cl(x.h+e.hall,5,100));if(e.mat){c.mx=e.mat;c.mxd=5}if(e.bulk)c.bulk=e.bulk;if(e.rep)c.iv.rep=Math.max(0,c.iv.rep+e.rep);
+ if(e.v){const [ch,u,d]=e.v,x=Math.random()<ch?u:d,a=S.px[c.k];if(c.priv)c.val=Math.round(c.val*(1+x));else a[a.length-1]=Math.max(5,+(a.at(-1)*(1+x)).toFixed(0));c.mul=(c.mul||1)*(1+x*.5);c.lastv=x}
+ if(e.L)c.later.push({d:S.day+ri(1,3),L:e.L,who})};
+const fill = (t,c,who) => t.replace(/\$(?!\d)/g,who||'they').replace(/#/g,who||'it').replace(/~/g,low1(kd(c).risk||'a bug'));
+function newChoices(c){
+ c.big=[];c.small=[];if(!c.live||c.out||c.ceo)return;const kind=c.t;
+ const bl=[...(BIG[kind]||[])];for(let i=0,n=Math.random()<.35?2:1;i<n&&bl.length;i++){const [q]=bl.splice(ri(0,bl.length-1),1);c.big.push({i:BIG[kind].indexOf(q)})}
+ if(c.mgr||!SMALL[kind])return;
+ const who=kind==='Service'?c.team.map(w=>w.n):kind==='Software'?c.progs.filter(p=>p.live).map(p=>p.n):c.prods.filter(p=>p.on&&!p.pm).map(p=>p.n),used=[];
+ for(const n of who.slice(0,8)){let i;do i=ri(0,SMALL[kind].length-1);while(used.includes(i)&&used.length<SMALL[kind].length);used.push(i);c.small.push({i,who:n})}}
+const lateNews = (c,o) => {const now=c.later.filter(x=>x.d<=S.day);c.later=c.later.filter(x=>x.d>S.day);for(const x of now)if(Math.random()<x.L[0]&&!(c.ceo&&((x.L[3].f||0)<0||(x.L[3].p||0)<0))){effect(c,x.L[3],x.who);mail(c.n,'business',fill(x.L[1],c,x.who),fill(x.L[2],c,x.who)+(x.L[3].f?`\n\n${x.L[3].f<0?'It cost':'You made'} ${usd(Math.abs(x.L[3].f))}.`:''),[['Open the company','co|'+c.id]])}};
+function endCo(c,why){S.cos=S.cos.filter(x=>x!==c);S.veh.forEach(v=>{if(v.rent===c.id)v.rent=0});S.pets.forEach(v=>{if(v.rent===c.id)v.rent=0});headline(c.n+' goes out of business','The bank took what was left.');mail('New Bricktrons Bank','bank',c.n+' is closed',why)}
+/* one company, one day */
+function coDay(c,o){
+ if(!c.live)return;const m=M();if(c.t==='Corp')return corpDay(c,o);
+ // choices nobody made
+ if(c.small.length||c.big.length){for(const q of [...c.small.map(q=>[SMALL[c.t][q.i],q.who]),...c.big.map(q=>[BIG[c.t][q.i]])])if(Math.random()<.5){const x=q[0][1].at(-1);effect(c,x[1],q[1]);if(c.t!=='Investing')c.pop[0]=Math.max(1,c.pop[0]-.25)}}
+ lateNews(c,o);
+ if(c.t==='Investing')investDay(c,o);else if(c.t==='Rental')rentDay(c,o);else if(c.t==='Software')softDay(c,o);else sellDay(c,o);
+ if(!S.cos.includes(c))return;
+ c.cm=0;if(c.qd>0&&--c.qd===0)c.qb=0;if(c.mxd>0&&--c.mxd===0)c.mx=1;
+ c.hist.push(Math.round(c.rep?.profit||0));if(c.hist.length>14)c.hist.shift();
+ if(c.pub){const v=coVal(c)/1000;c.pub.px.push(Math.round(v*rnd(.96,1.05)));if(c.pub.px.length>8)c.pub.px.shift()}
+ if(c.pub&&voted(c)){}
+ if((c.out||c.own<100)&&c.rep?.profit>0){const y=Math.round(c.rep.profit*.6);c.funds-=y;tx('Your share of '+c.n,y*c.own/100)}
+ for(const w of c.team||[]){w.mood=cl(w.mood+(w.mood>55?-1:.6)*(m.start>1&&w.mood>55?1.3:1),0,100);if(w.mood<22&&c.team.length>1&&Math.random()<.3){c.team=c.team.filter(x=>x!==w);mail(w.n,'business','I quit','I’ve had enough. Good luck with '+c.n+'.')}}
+ if(c.funds<0&&c.team?.length>1){const w=c.team.pop();o.push([esc(c.n)+' couldn’t make payroll. '+w.n+' quit.'])}
+ if(c.funds<-6000-.5*Math.max(0,avgProfit(c)))return endCo(c,'The company ran out of money and couldn’t pay its bills, so we’ve shut it down.');
+ if(c.own<=50&&!c.out&&!c.board&&avgProfit(c)<0&&Math.random()<.35){c.board=1;mail(c.inv[0]?.n||'The owners','business','We need to talk about '+c.n,'I put real money into this company and the numbers aren’t good. Come to a meeting at Dunder Mifflin.',[['See Owners','co|'+c.id+'|owners']])}
+ if(c.ceo){c.pop[0]=Math.min(100,c.pop[0]+.6);(c.team||[]).forEach(w=>w.mood=Math.max(60,w.mood));c.quiet=0}else if(c.mgr){c.pop[0]=Math.min(100,c.pop[0]+.15);c.team.forEach(w=>w.mood=Math.min(100,w.mood+.5))}
+ newCand(c);newChoices(c)}
+function fade(c){const m=M(),sv=c.t==='Service';let g=[0,0,0];for(const a of c.ads){const x=ALLADS[a];g[x[3]||0]+=x[2]}const l=LOCS[c.loc||0];g[0]+=l[2]*.35;
+ if(sum(g,x=>x)>=1.9)c.quiet=0;else c.quiet=Math.min(5,c.quiet+(g[0]?0:1));
+ for(let a=0;a<3;a++)c.pop[a]=cl((c.pop[a]+g[a]*1.6*45/(45+c.pop[a]))*(1-Math.min(.5,[.02,.03,.05,.09,.14,.2][c.quiet]*m.fade*(sv?1.15:1))),a?0:1,100)}
+function sellDay(c,o){
+ const k=kd(c),m=M(),sv=c.t==='Service',W=teamWork(c),cost=[];let rev=0,sold=0,cap=0,want=0,mat=0,bad=0,roy=0,cut=0,made=[];fade(c);
+ const area=[1,5,25];
+ if(sv){
+  const q=teamQ(c),r=c.price/k.fair;cap=Math.floor(W*k.cap);const O=[{F:1,price:c.price,m:1},...(c.sv||[]).filter(o=>o.on)],b=c.bulk?Math.round(cap*c.bulk[0]):0;let use=0;
+  O.forEach((o,i)=>{o.w=0;const ro=o.price/(k.fair*o.F);for(let a=0;a<=c.reach;a++){const [s,w]=shareOf(c,ro,q,a);o.w+=25*k.sz*k.cap*m.mkt*fameMul(c)*appB(c)*area[a]*rnd(.75,1.25)*w*s/(1+.8*i)/Math.max(1,o.F)}o.w=Math.round(o.w);want+=o.w;use+=o.w*o.F});
+  const room=Math.max(0,cap-b),fr=use>room?room/use:1;let done=0,work=0;for(const o of O){const n=Math.min(o.w,Math.round(o.w*fr));done+=n;work+=n*o.F;rev+=n*o.price;if(o.m)c.sv0=n;else o.last=n;delete o.w}
+  rev+=b*c.price*(c.bulk?.[1]||0);sold=done+b;c.bulk=null;if(c.k==='hero')rev*=heroPrem();cap=use>room?sold:Math.max(sold,cap);mat=(work+b)*k.mat*(c.mx||1);c.rs=say2(c,r,q,cap,want);
+ }else{
+  matDeal(c,o);batDay(c,o);c.short=0;
+  let left=W*(c.bat?.5:1);const F1=2800;
+  for(const x of [...c.cons]){const p=c.prods.find(p=>p.id===x.p);if(!p)continue;const b=Math.min(p.built||0,x.left);if(b){p.built-=b;x.left-=b;rev+=b*x.price*(1-x.up/100);sold+=b}
+   const n=Math.min(x.left,left*.75*F1/p.F+(x.part||0)),w=Math.floor(n),f=canMake(c,p,w);if(f<w)c.short+=w-f;x.part=f<w?0:n-w;left-=f*p.F/F1;x.left-=f;rev+=f*x.price*(1-x.up/100);sold+=f;mat+=useMat(c,f*mfOf(c,p));roy+=f*(p.roy||0);p.last=f+b;
+   if(x.left<=0){c.cons.splice(c.cons.indexOf(x),1);c.pop[0]=Math.min(100,c.pop[0]+4);c.trust=(c.trust||0)+1;mail(x.b,'business','Everything arrived',`All ${x.n} came on time. We’ll remember that.`,[['Open the company','co|'+c.id]])}
+   else if(S.day>=x.due){const pen=Math.round(x.left*x.price*(.25+x.up/100));c.cons.splice(c.cons.indexOf(x),1);c.pop[0]*=.85;c.funds-=pen;c.trust=(c.trust||0)-2;mail(x.b,'business','You missed the deadline',`${x.left} of ${x.n} never came. The contract is over and you owe ${usd(pen)}, including what we paid up front.`,[['Open the company','co|'+c.id]])}}
+  const civ=c.prods.filter(p=>p.on&&!p.big);const ds=civ.map((p,i)=>{let w=0;const q=prodQ(c,p)*(p.fresh>0?1.12:1),r=p.price/fairOf(p);for(let a=0;a<=c.reach;a++){const [s,aw]=shareOf(c,r,q,a,p.lock);w+=12*F1/p.F*m.mkt*fameMul(c)*(c.k==='weapons'?S.stark==='after'?1.35:.95:1)*area[a]*rnd(.8,1.2)*aw*s/(1+.5*i)}if(p.fresh>0)p.fresh--;return [p,w,q,r]});
+  const need=sum(ds,d=>d[1]*d[0].F/F1),fr=need>0?Math.min(1,left/need):0;cap=0;
+  for(const [p,w,q,r] of ds){const n=w*fr+(p.part||0),g=Math.floor(n),f=canMake(c,p,g);if(f<g)c.short+=g-f;p.part=f<g?0:n-g;p.last=f;sold+=f;want+=w;cap+=need?w*left/need:left*F1/p.F;rev+=f*p.price;cut+=f*p.price*.08;mat+=useMat(c,f*mfOf(c,p));roy+=f*(p.roy||0);made.push([p,q,r])}
+  bad=spoil(c);if(c.short)o.push([`${esc(c.n)} ran out of ${low1(matN(c))}. ${pl(c.short,'customer')} left with nothing.`]);
+  want=Math.round(want);cap=Math.round(cap);if(made[0])c.rs=say2(c,made[0][2],made[0][1],cap,want);else c.rs=c.cons.length?['“They’re busy with a big order.”']:['“What do they even make?”'];
+  for(const p of c.prods){if(p.pat>0&&--p.pat===0){p.pat=-1;mail('Patent office','business','Patent approved',p.n+' is yours. If somebody copies it, you can take them to court.')}
+   if(p.own&&p.on&&!p.copied&&lvls(p)>0&&Math.random()<(p.pat===-1?.015:.09)){const x=c.riv.find(r=>r.who==='copy')||c.riv[0];if(x){p.copied=1;x.q+=.1;if(p.pat===-1){mail('Dana Whitlock, lawyer','court',x.n+' copied '+p.n,'You have a patent, so we can take them to court. Do you want to?',[['Take them to court','suecopy|'+c.id+'|'+p.id]])}else mail('Daily Bugle','news',x.n+' has one just like '+p.n,'You never patented it, so there’s nothing you can do except make it better.',[['Open the company','co|'+c.id+'|lics']])}}}
+  if(c.res&&--c.res.days<=0&&!c.res.done){c.res.done=1;mail(c.n,'business','The team is done',c.res.t==='new'?'Your own design is ready to test.':c.res.t==='suit'?'The suit upgrade is finished.':c.res.b+' is ready.',[['See it','co|'+c.id+'|'+(c.res.t==='suit'?'suit':'make')]]);if(c.res.t!=='new')finishRes(c)}
+  c.leads=c.leads.filter(l=>l.end>S.day);
+  suitDay(c,o);serDay(c,o);
+ }
+ cost.push(['Wages',wage(c)],[sv?'Supplies':'Materials',mat],['Rent and bills',(sv?120:450)*(1+(c.up||0)*.6)+LOCS[c.loc||0][1]/20],['Ads',sum(c.ads,a=>ALLADS[a][1])]);if(c.k==='hero'&&S.team){cost.push(['The heroes and their base',tDay(S.team)]);rev+=spons(S.team)}if(roy)cost.push(['Blueprints',roy]);softCost(c,rev,cost);if(cut)cost.push([k.shop+'’s cut',cut]);if(bad>1)cost.push(['Materials that went to waste',bad]);
+ report(c,rev,cost,sold,cap,want);if(!sv)c.funds+=mat+bad;rivalsDay(c,o)}
+const mfOf = (c,p) => p.F*(c.k==='other'?(MATS[c.matk]||MATS.Plastic)[1]:kd(c).mf)*(1+.02*lvls(p)-(p.lv?.Cheap?.08*p.lv.Cheap:0));
+function report(c,rev,cost,sold,cap,want){let out=sum(cost,x=>x[1]);if(rev>out&&(c.ceo||c.out||c.own<100)){const b=(rev-out)*.2;cost.push([c.ceo||c.out?'CEO, 20% of profit':'You, for running it, 20%',b]);out+=b;if(!c.ceo&&!c.out)tx('CEO pay, '+c.n,b)}c.funds+=rev-out;c.rep={day:S.day,sold:Math.round(sold),cap,want,rev,cost,out,profit:rev-out};c.tot=(c.tot||0)+rev-out}
+function rivalsDay(c,o){
+ const m=M(),sv=c.t==='Service',sh=cityShare(c),k=kd(c),r0=c.t==='Service'?c.price/k.fair:(p=>p?p.price/fairOf(p):1)(c.prods.find(p=>p.on&&!p.big));
+ for(const x of [...c.riv]){
+  if(x.war){x.st-=r0<x.pr*.96?2:r0<=x.pr*1.03?1:x.who==='cut'?.4:0;x.d=(x.d||0)+1;
+   if(x.st<=0&&!x.city){c.riv.splice(c.riv.indexOf(x),1);c.dead.push(x.n);headline(x.n+' closes its doors',c.n+' won the price war.');wrongd(x.n+'’s owner',c.n+' put them out of business');mail('Daily Bugle','news',x.n+' is finished',`They couldn’t keep up with ${c.n}. Their customers need somewhere to go.`)}
+   else if(!x.big&&(x.d>8||x.city&&x.d>5)){x.war=0;x.d=0;x.pr=.95}}
+  else if(Math.random()<(.012+.012*m.start)*(sh>.4?1.7:1)*(x.who==='cut'?2.2:x.who==='solid'?.2:1)){x.war=1;x.seen=0;x.d=0;x.pr=Math.min(x.pr,r0)*.8;mail(x.n,'business','We just cut our prices',`We’re about ${Math.round((1-x.pr/r0)*100)}% cheaper than you now. ${c.n} is welcome to try and keep up.`,[['See your options','co|'+c.id+'|rivals']])}
+  if(!c.ceo&&x.who==='dirty'&&Math.random()<.05*m.start){const w=c.team.find(w=>w.mood<45);if(w&&c.team.length>1){c.team=c.team.filter(y=>y!==w);mail(w.n,'business','I took another job',x.n+' offered me more, and I wasn’t happy here.')}else if(Math.random()<.5){c.pop[0]=Math.max(1,c.pop[0]-2);o.push([x.n+' is spreading rumors about '+esc(c.n)+'.'])}}
+  x.s=cl(x.s*rnd(.985,1.02),.3,3)}
+ if(Math.random()<m.giant*.7&&!c.riv.some(x=>x.big)){const x=newRival(c,1);if(x){headline(x.n+' moves in on '+low1(kName(c)),'They can afford to lose money for a very long time.');mail(x.n,'business','Nothing personal','We’re entering your market with much lower prices. We can keep that up longer than you can.',[['See your options','co|'+c.id+'|rivals']])}}
+ else if(c.riv.length<m.max+1&&Math.random()<m.riv*(sv?1.2:.8)*(c.rep.profit>0?1.2:.5)){const x=newRival(c);if(x){headline(x.n+' opens for business',c.n+' has company.');o.push([x.n+' is now competing with '+esc(c.n)])}}}
+function softDay(c,o){
+ const m=M();fade(c);let W=sum(c.team,w=>w.sk*cl(.55+w.mood/130,.55,1.15))*(1+(c.cm||0)*.3),rev=0;const cost=[['Wages',wage(c)],['Servers and bills',150+sum(c.progs.filter(p=>p.live),p=>100+pSum(p,4)*[1,1.5,2.2][c.reach])],['Ads',sum(c.ads,a=>ALLADS[a][1])]],live=c.progs.filter(p=>p.live);
+ const fix=c.fix??30;let fw=W*fix/100;W-=fw;if(live.length)for(const p of live)p.h=cl(p.h-rnd(3,7)*(m.start>1?1.15:1)+fw/live.length*2.2/(1+p.k*.7),5,100);else W+=fw;
+ const b=appJob(c);if(b){const t=b.nb||b;t.did+=W;if(t.did>=t.need){if(b.nb)appBuilt(c,b);else{b.done=1;mail(c.n,'business',b.n+' is finished','Roll to see how people like it.',[['Launch it','co|'+c.id+'|make']])}}}
+ for(const p of live){p.last=appRev(c,p,m);rev+=p.last}
+ c.rs=live.length?[live.some(p=>p.h<45)?'“It crashes every time I open it.”':'“I use it every day.”',c.pop[0]<12?'“Never heard of it.”':'“Everybody at the bar is talking about it.”']:['“Is it out yet?”'];
+ for(const x of swCli(c))rev+=x.swf||0;appAds(c);
+ report(c,rev,cost,live.length,3,0);rivalsSoft(c,o)}
+function rivalsSoft(c,o){if(c.riv.length<M().max&&Math.random()<M().riv*.7){const x=newRival(c);if(x)o.push([x.n+' is now competing with '+esc(c.n)])}c.riv.forEach(x=>{x.war=0;x.s=cl(x.s*rnd(.98,1.03),.3,2)})}
+const PUT = {safe:['Bank bonds','About 1% a day. Almost never drops',.009,.004],mix:['City stocks','About 2% a day. Some days drop 5%',.021,.05],wild:['Risky startups','About 3% a day. Can drop 20% overnight',.03,.15]};
+function investDay(c,o){
+ const v=c.iv,m=M(),f0=c.funds,p=PUT[v.put||'safe'];let g=Math.max(0,c.funds)*(p[2]*(1.15-.08*m.start)+rnd(-p[3],p[3])*(m.start>1?1.1:1));v.grow=g;
+ const cost=[['Office',200]];if(v.owe&&--v.days<=0){const e=v.owe;if(c.funds+g>=e){c.funds-=e;v.rep+=PERI[v.per][2];o.push([esc(c.n)+' paid its investors back. Reputation went up.'])}else{const s=e-Math.max(0,c.funds+g);v.rep-=Math.max(1,Math.ceil(s/10000));c.funds=Math.min(c.funds,0)-g;mail('Your investors','business','Where is our money?',`You were ${usd(s)} short. Everybody is talking about it.`);if(v.rep<-1){startCase({role:'accused',title:'Fraud',vs:'Your investors',ev:[['Unpaid investors',4]],jail:cl(2*Math.abs(v.rep),2,40)});lawyer('Your investors want you charged with fraud.',S.kase)}}v.owe=0;v.got=0}
+ if(v.lie&&Math.random()<.2){v.look=(v.look||0)+1;if(v.look>=3){v.look=0;v.rep=Math.max(0,v.rep-50);v.lie=0;headline(c.n+' lied to its investors','The money didn’t come from where they said.');mail('Daily Bugle','news','Your books didn’t add up','You told people the money came from somewhere it didn’t. Your reputation is ruined.')}}
+ report(c,g,cost,0,0,0);c.rs=[v.rep>25?'“My cousin doubled her savings there.”':v.rep>4?'“They paid me back on time.”':'“I don’t know them well enough.”']}
+function rentDay(c,o){
+ let rev=0,n=0;fade(c);const it=rentItems(c),ad=c.ads.length>0;for(const x of [...it].reverse()){if(Math.random()<x.ch*(ad?1:.55)*M().mkt){n++;rev+=x.cost*x.r;if(Math.random()<x.lose){S[x.kind].splice(x.i,1);mail(c.n,'business','The '+x.n+' never came back','The renter gave a fake name. It’s gone.')}}}
+ report(c,rev,[['Ads',sum(c.ads,a=>ALLADS[a][1])],['Parking and care',40*it.length]],n,it.length,0);c.rs=n?['“Clean, and it started right away.”']:['“Do they rent anything good?”']}
+/* Making deals. Two numbers go back and forth until somebody says yes or walks out. */
+const negVal = (g,t=1) => g.k==='con'?g.n*D.na*(D.nb/100+(1-D.nb/100)*.92):(+D.na||0)+(+D.nb||0)*g.N*.82*t;
+const negScore = g => g.k==='con'?D.na*(1+D.nb/100*.15):negVal(g,g.trust);
+const negLim = g => {const m=1+.03*M().deal,d=S.skills.Debate;return g.k==='con'?g.V*[.9,.96,1.01,1.05][Math.min(3,g.r)]*(2-m)*(1+.012*d):g.V*[1.12,1.02,.95,.9][Math.min(3,g.r)]*m*(1-.012*Math.min(12,d))};
+const startNeg = g => {g.r=0;U.neg=g;D.na=round5(g.ask[0]);D.nb=g.k==='con'?g.ask[1]:round5(g.ask[1]);g.ask=[D.na,D.nb];sheet('neg')};
+LIVE.neg = () => {const g=U.neg;return g?`Worth about <b>${usd(negVal(g))}</b> today${g.k==='con'?'. '+g.n+' for '+usd(D.na)+' each':', if you sell about '+Math.max(1,Math.round(g.N))+' in 20 days'}`:''};
+SH.neg = () => {const g=U.neg;return `<h2>${esc(g.title)}</h2><p class="sm">${esc(g.who)}${g.r?'. Round '+(g.r+1)+' of 4':''}</p><div class="chat">${g.line}</div>${g.info?sm(g.info):''}<label for="na">${g.la}</label>${num('na',Math.max(1,round5(g.ask[0]*.05)),'neg',g.la)}<label for="nb">${g.lb}</label>${num('nb',g.k==='con'?5:Math.max(1,round5(g.ask[1]*.1)),'neg',g.lb)}<div class="card key">${live('neg')}</div>${btn(g.r?'Send this offer':'Make an offer','negsend','b')}${btn('Take their deal, '+usd(g.ask[0])+(g.k==='con'?' each with '+g.ask[1]+'% up front':' plus '+usd(g.ask[1])+' a sale'),'negtake','w')}`};
+A.negtake = () => {const g=U.neg;D.na=g.ask[0];D.nb=g.ask[1];negWin(g)};
+A.negsend = () => {const g=U.neg,s=negScore(g),l=negLim(g),sell=g.k==='con';D.na=Math.max(0,+D.na||0);D.nb=Math.max(0,+D.nb||0);if(sell)D.nb=Math.min(60,D.nb);
+ if(sell?s<=l:s>=l)return negWin(g);
+ if(sell?s>l*1.45:s<l*.5||g.r>=3){A.negout();return sheet('say','They walked out',g.r>=3?'Four rounds is enough for them. Try again in 3 days.':'That offer insulted them. They won’t talk to you for 3 days.')}
+ if(sell&&g.r>=3){A.negout();return sheet('say','They went with somebody else',`${g.rb} got the deal.`)}
+ g.r++;const mv=.32+.02*Math.min(8,S.skills.Debate);g.ask=[0,1].map(i=>{const mine=i?+D.nb:+D.na;return sell&&i?Math.round(g.ask[1]+(mine-g.ask[1])*mv):round5(g.ask[i]+(mine-g.ask[i])*mv)});
+ if(!sell){const v=g.ask[0]+g.ask[1]*g.N*.82*g.trust;if(v<l){const f=l/v;g.ask=g.ask.map(x=>round5(x*f))}}
+ g.line=esc(any(sell?['We have a budget. Try this.','Closer. We can’t go that high.','Our general would laugh at that. Here’s ours.']:['Not enough. How about this?','We’re getting somewhere. Meet us here.','We put years into this. Try this.'])+(g.r===3?' This is our last round.':''))};
+A.negout = () => {const g=U.neg,c=S.cos.find(x=>x.id===g.cid);if(c){c.mad={...(c.mad||{}),[g.key]:S.day+3};if(g.k==='con')c.leads=c.leads.filter(l=>l.id!==g.lead)}U.neg=null;U.sheet=null};
+function negWin(g){const c=S.cos.find(x=>x.id===g.cid);const a=Math.round(+D.na),b=Math.round(+D.nb*100)/100;if(!c)return A.close();
+ if(g.k==='con'){const up=Math.round(g.n*a*b/100);c.funds+=up;c.cons.push({b:g.who,p:g.pid,n:g.n,left:g.n,price:a,up:b,due:S.day+g.days});c.leads=c.leads.filter(l=>l.id!==g.lead);U.neg=null;if(g.m)S.danger=cl(S.danger+.3,0,10);headline(c.n+' lands a deal with '+g.who,`${g.n} of them, due in ${g.days} days.`);return sheet('say','Signed',`${g.n} for ${usd(a)} each, due in ${g.days} days.${up?' They paid '+usd(up)+' up front.':''}\n\nIf you’re late, you pay it back plus a penalty.`)}
+ if(c.funds<a)return sheet('say','The company can’t pay that',`You need ${usd(a)} now. ${esc(c.n)} has ${usd(c.funds)}. Put money in, or offer less now and more for each sale.`,'Back to the deal','negback');
+ c.funds-=a;U.neg=null;
+ if(g.k==='bp'){addProd(c,{n:g.what,F:g.F,big:g.big,roy:b,lock:g.lock,from:g.who});return sheet('say','You have the blueprint',`${g.what}: ${usd(a)} now and ${usd(b)} for each one you sell.${g.lock?' Nobody else can use it.':''}`,g.big?'Find a buyer':'Set the price','co|'+c.id+(g.big?'|deals':'|make'))}
+ if(g.k==='soft'){c.softr=b/g.F;return sheet('say','Software deal signed',`About ${usd(b)} for each one you sell from now on.`)}
+ if(g.k==='vib'){c.suit.vib=1;c.suit.vr=b;return sheet('say','Wakanda agreed','You can build with vibranium now. Every suit you sell sends them '+usd(b)+'.')}}
+A.negback = () => sheet('neg');
+const trustOf = c => cl(.55+c.pop[0]/110,.55,1);
+const addProd = (c,p) => {p={id:++S.nid,on:1,lv:{},pat:0,price:round5(p.F),fresh:4,...p};if(c.prods.some(x=>x.on))p.pm=p.pm||0;if(!p.big&&c.prods.filter(x=>x.on&&!x.big&&!x.pm).length>2)p.on=0;c.prods.push(p);c.live=1;c.quiet=0;return p};
+const mad = (c,k) => (c.mad?.[k]||0)>S.day;
+
+/* Suits */
+const lvSpent = lv => sum(Object.values(lv),n=>sc0()*(SUITX**n-1)/(SUITX-1)), suitSpent = s => lvSpent(s.lv);
+const drain = s => (s.lv.Flight||0)+(s.lv.Weapons||0)*1.2+(s.lv.Space||0)*.6;
+function finishRes(c){const r=c.res;if(!r)return;c.res=null;if(r.t==='suit'){c.suit.lv[r.b]=(c.suit.lv[r.b]||0)+1;return}const p=c.prods.find(p=>p.id===r.p);if(p){p.lv[r.b]=(p.lv[r.b]||0)+1;p.fresh=5;p.copied=0}}
