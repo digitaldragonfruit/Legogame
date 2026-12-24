@@ -7,7 +7,7 @@ const okServ = k => {const v=SERV[k];if(v.team)return (S.team?.m.length||0)>0;if
 const needServ = v => v.team?'A super team with somebody in it':v.any?'Any skill at level '+v.any:v.or?Object.entries(v.or).map(x=>x.join(' ')).join(' or '):Object.entries(v.sk).map(x=>x.join(' ')).join(', ')||'No skill needed';
 const avgSk = c => c.team.length?sum(c.team,w=>w.sk)/c.team.length:0;
 const workOf = w => wF(w)*(.6+.1*w.sk)*cl(.55+w.mood/130,.55,1.15);
-const teamWork = c => (c.k==='hero'?Math.min(sum(c.team,workOf)*1.6,heroCap()/.9):sum(c.team,workOf)+botWork(c))*cl(1+(c.cm||0)/Math.max(1,c.team.length)*(Math.abs(c.cm)>1?1:1.6),.4,1.6)*(1+.6*(c.up||0));
+const teamWork = c => (c.k==='hero'?Math.min(sum(c.team,workOf)*1.6,heroCap()/.9):sum(c.team,workOf)+botWork(c)+helpW(c))*cl(1+(c.cm||0)/Math.max(1,c.team.length)*(Math.abs(c.cm)>1?1:1.6),.4,1.6)*(1+.6*(c.up||0));
 const mates = c => c.grp?S.cos.filter(x=>x!==c&&x.grp===c.grp):[], partner = c => {const m=mates(c);return m.find(x=>x.t==='Software')||m[0]};
 const joinQ = c => {const n=mates(c).length;return n?Math.min(.11,.05+.02*n):0};
 const teamQ = c => .82+.045*avgSk(c)+(c.qb||0)+joinQ(c)+(c.t==='Service'&&okServ(c.k)?.03:0)+(c.arc?.07:0)+(c.k==='hero'?heroQ():0);
