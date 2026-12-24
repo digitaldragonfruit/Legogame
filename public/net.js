@@ -54,7 +54,7 @@ function step(){const g=NET.game;if(!NET.on||NET.page||g.stage!=='play')return;c
  S.votes=g.votes[NET.me]?1:0;S.left=clockLeft();
  if(S.day===g.day&&!S.dead&&!fighting()){if(S.apoc&&!S.apoc.wid)tellDoom();sameDoom();samePrices()}
  for(const n of g.news)if(n.n>(S.newsN||0)){S.newsN=n.n;if(n.by!==NET.me&&!S.news.some(x=>x[0]===n.t&&x[2]===n.d)){S.news.unshift([n.t,n.s,n.d]);S.news.length=Math.min(S.news.length,12)}}
- presents();whoWon();
+ presents();flushQ();whoWon();
  if(was!==JSON.stringify([S.day,S.night,S.votes,S.apoc?.wid,S.news[0],S.inbox[0]?.id,S.mode,g.players,g.run,NET.waiting,S.won,U.sheet?.[0]]))redraw()}
 // Doesn't redraw under somebody's fingers while they type
 const typing = () => {const e=document.activeElement;return !!e&&/^(INPUT|SELECT|TEXTAREA)$/.test(e.tagName)&&$('screen').contains(e)};
@@ -66,14 +66,14 @@ function mornings(){const g=NET.game,from=S.day;let n=0;
   if(S.apoc&&!S.apoc.slept&&!S.jail){S.night=1;if(!/^(anight|adeath)$/.test(U.sheet?.[0])){U.app=null;U.lock=0;sheet(S.apoc.hitd&&killN()?'adeath':'anight')}return}
   U.sheet=U.app=U.neg=null;S.runc=S.ff=null;if(S.jail)S.job=null,S.ji=-1,S.pay=0;if(S.apoc)S.apoc.slept=S.apoc.slept||1;const pr=S.day+1===g.day;morning();
   if(S.gene)S.sick=0;if(S.hate){const back=Math.round(35*(1-hateN()));S.love+=back-(S.hateb||0);S.hateb=back;if(!hateN())S.hate=S.hateb=0}
-  if(S.jail&&--S.jail<=0){S.jail=0;S.stars=0;S.hot=0;sheet('say','You’re out','You did your time. Your job didn’t wait for you.')}
+  if(S.jail&&--S.jail<=0){S.jail=0;S.stars=0;S.hot=0;const t=freed();sheet('say','You’re out','You did your time. Your job didn’t wait for you.'+t)}
   if(S.runc)S.runc=null}
  U.lock=0;if(S.day-from>1&&S.over?.o){S.over.o.unshift([`${pl(S.day-from,'day')} went by while you were away.`])}
  S.votes=0;if(g.night&&S.day===g.day)nightfall();dirty=1}
 
 // Shares cost the same on every phone. The first phone to reach the morning says what the prices are.
 function samePrices(){const g=NET.game,p=g.prices;if(!NET.many()||S.pxd===S.day)return;if(p?.day===S.day){S.pxd=S.day;for(const k in S.px)if(p.px[k]&&!S.apoc)S.px[k]=[...S.px[k].slice(0,-1),+p.px[k]||S.px[k].at(-1)]}}
-function presents(){const l=NET.game.gifts.filter(x=>x.to===NET.me);if(!l.length)return;S.gotg??=[];for(const x of l)if(!S.gotg.includes(x.id)){S.gotg.push(x.id);const who=nameOf(x.from);if(x.amt)tx('From '+who,x.amt);mail(who,x.amt?'bank':'inbox',x.amt?`Sent you ${usd(x.amt)}`:'A message',(x.say||'No note.')+(x.amt?`\n\nIt’s in your bank.`:''),[['Answer','sendto|'+x.from]])}
+function presents(){const l=NET.game.gifts.filter(x=>x.to===NET.me);if(!l.length)return;S.gotg??=[];for(const x of l)if(!S.gotg.includes(x.id)){S.gotg.push(x.id);const who=nameOf(x.from);if(x.amt)tx('From '+who,x.amt);if(x.k&&x.k!=='div'){fromPeer(x);continue}if(x.k)fromPeer(x);mail(who,x.amt?'bank':'inbox',x.amt?`Sent you ${usd(x.amt)}`:'A message',(x.say||'No note.')+(x.amt?`\n\nIt’s in your bank.`:''),[['Answer','sendto|'+x.from]])}
  S.gotg=S.gotg.slice(-80);dirty=1;const ids=l.map(x=>x.id);checkIn().then(ok=>ok&&NET.call('got',{gifts:ids})).catch(()=>{})}
 function whoWon(){const g=NET.game;if(!NET.many()||S.goal==='free'||S.won||S.dead)return;
  if(!g.won){if(S.goal==='rich'&&S.day>g.rules.days&&S.day===g.day){const l=g.players.map(p=>({id:p.id,s:NET.status[p.id]}));if(l.every(x=>x.s?.score&&(x.s.score.day>=S.day||Date.now()+NET.skew-x.s.seen>300000)))NET.call('won',{who:l.sort((a,b)=>b.s.score.worth-a.s.score.worth)[0].id}).catch(()=>{})}return}
@@ -82,7 +82,7 @@ function whoWon(){const g=NET.game;if(!NET.many()||S.goal==='free'||S.won||S.dea
 /* saving and checking in */
 let dirty=1,pushing=null,lastPush=0;
 const packed = () => {const {pay,...u}=U;return {S,U:u,D}}, noClock = x => JSON.stringify(x,(k,v)=>k==='left'?0:v);
-const score = () => ({name:S.name,worth:Math.round(worth()),job:S.jail?'In jail':S.dead?'Dead':S.job||'',jobId:S.job?S.ji:-1,power:stage(),danger:S.danger,serum:S.pubser===2?2:S.pubser===1?1:0,out:S.jail||S.dead?1:0,day:S.day,land:S.props.map(p=>p.i)});
+const score = () => ({name:S.name,worth:Math.round(worth()),job:S.jail?'In jail':S.dead?'Dead':S.job||'',jobId:S.job?S.ji:-1,power:stage(),danger:S.danger,serum:S.pubser===2?2:S.pubser===1?1:0,out:S.jail||S.dead||S.ended?1:0,day:S.day,pow:myPow(),grd:homeSafe(),stars:S.stars,crm:S.lcr?.t||'',crd:S.lcr?.d||0,plots:S.plots.filter(p=>p.own).map(p=>p.i),land:S.props.map(p=>p.i)});
 function checkIn(){if(pushing)return pushing;if(!NET.game||!NET.me)return Promise.resolve(false);return pushing=(async()=>{const a={},news=NET.outNews.splice(0,12);let mark='';lastPush=Date.now();
  try{if(NET.on){const p=packed();mark=noClock(p);a.score=score();if(mark!==NET.saved){a.save={...p,t:Date.now()+NET.skew};keep.set('backup',{id:NET.me,code:NET.game.code,...a.save})}if(news.length)a.news=news;if(NET.many()&&!S.apoc&&S.day===NET.game.day&&NET.game.prices?.day!==S.day)a.prices={day:S.day,px:Object.fromEntries(Object.entries(S.px).map(([k,v])=>[k,v.at(-1)]))}}
   const d=await NET.call('sync',a);if(d.moved){NET.on=0;NET.page='moved';draw();return false}if(mark)NET.saved=mark;dirty=0;if(NET.page==='lobby'){if(NET.game.stage==='play')await enterGame();redraw()}return true}
@@ -103,7 +103,7 @@ if(ONLINE)Object.assign(A,{
  skip(){A.vote()},skipday(){if(S.day<NET.game.day){if(S.apoc)S.apoc.slept=1;step();return}cast()},skipall(){cast(1)},
  unvote(){NET.call('unvote').catch(()=>{})},
  clk(){NET.call('run',{on:NET.game.run?0:1}).catch(()=>{})},
- serve(){if(NET.many())return A.vote();const n=S.jail;NET.call('jump',{days:n},()=>{S.day=NET.game.day-1;S.stars=0;S.hot=0;S.jail=0;S.job=null;S.ji=-1;S.pay=0;S.night=0;if(S.apoc)S.apoc.slept=1;morning();U.sheet=null;sheet('say','You’re out',`${pl(n,'day')} gone. Your job didn’t wait for you.`)}).then(draw).catch(e=>{sheet('say','That didn’t work',e.message);draw()})},
+ serve(){if(NET.many())return A.vote();const n=S.jail;NET.call('jump',{days:n},()=>{S.day=NET.game.day-1;S.stars=0;S.hot=0;S.jail=0;S.job=null;S.ji=-1;S.pay=0;S.night=0;if(S.apoc)S.apoc.slept=1;const t=freed();morning();U.sheet=null;sheet('say','You’re out',`${pl(n,'day')} gone. Your job didn’t wait for you.${t}`)}).then(draw).catch(e=>{sheet('say','That didn’t work',e.message);draw()})},
  demo(){open2('party')},reset(){if(S.dead)startLife();else sheet('again')},
  rough1(v){v=val(v);S.rough=S.day;if(v>=4){sheet('say','Nobody saw you',`You rolled a ${v}. You slept behind some boxes and left before anyone was up.`,'Next morning','skipday');return}
   if(v>1){S.hp=Math.max(10,S.hp-10);sheet('say','You were thrown out',`You rolled a ${v}. You spent the rest of the night outside and lost 10 health.`,'Next morning','skipday');return}
@@ -142,20 +142,28 @@ const secs = n => n<90?'Here now':n<3600?`Away for ${pl(Math.round(n/60),'minute
 const RULES = [
  ['mode','Difficulty',Object.entries(MODES).map(([k,v])=>[k,v.n]),1],
  ['goal','How to win',Object.entries(GOALS).map(([k,v])=>[k,v.n,v.t])],
- ['days','How many days?',[[10,'10'],[50,'50'],[100,'100']]],
- ['cash','Starting cash',[[0,'$0'],[300,'$300'],[1000,'$1,000'],[10000,'$10,000']]],
- ['points','Starting skill points',[[10,'10'],[15,'15'],[20,'20']]],
+ ['days','How many days?',[[10,'10'],[50,'50'],[100,'100']],0,'',[5,1000,5]],
+ ['cash','Starting cash',[[0,'$0'],[300,'$300'],[1000,'$1,000'],[10000,'$10,000']],0,'',[0,1000000,50]],
+ ['points','Starting skill points',[[10,'10'],[15,'15'],[20,'20']],0,'',[0,100,1]],
+ ['track','Hard track',[['normal','Off'],['hard','On']],0,'Half pay for the first 10 days, food costs double, hard loans and hard property.'],
+ ['biz','Start with a business',[[0,'No'],[1,'Yes']],0,'A small cleaning company and its license.'],
  ['heroes','Heroes and villains',[[1,'On'],[0,'Off']]],
- ['power','Starting powers',[['none','None'],['random','A random one']]],
+ ['power','Starting powers',[['none','None'],['random','Random'],['c','Random, Class C only'],['pick','Everybody picks']]],
+ ['alerts','Villain alerts',[[1,'On'],[0,'Off']],1],
  ['stark','Tony Stark',[['before','Before Iron Man'],['after','After Iron Man']]],
- ['ends','Apocalypses',[['off','Off'],['normal','Normal'],['common','Common']],1,'Rare at first. The more powerful people get, the more likely one is.'],
+ ['ends','Apocalypses',[['off','Off'],['rare','Rare'],['normal','Normal'],['common','Common'],['once','One, on a random day']],1,'Rare at first. The more powerful people get, the more likely one is.'],
+ ['after','After an apocalypse',[['go','Keep playing'],['end','The game ends']],1,'If it ends, the survivor who has the most wins.'],
  ['events','Events',[['off','Off'],['fewer','Fewer'],['normal','Normal'],['more','More']],1],
+ ['busts','Booms, busts and disasters',[[1,'On'],[0,'Off']],1],
+ ['mafia','The two families',[[1,'On'],[0,'Off']],1],
+ ['gear','Crime gear',[[1,'You need it'],[0,'Optional']],1,'Optional: nobody minds if you rob a place without a mask.'],
  ['vote','First election',[[60,'Day 60'],[30,'Day 30'],[20,'Day 20'],[10,'Day 10']]],
  ['share','Two people can have the same job',[[1,'Yes'],[0,'No']],1],
  ['loans','Loans',[['normal','Normal'],['hard','Hard']],1,'Hard: interest is doubled and you can borrow half as much.'],
- ['land','Buying property',[['normal','Normal'],['hard','Hard'],['unlimited','Unlimited']],1,'Hard: one building every 5 days, and each one costs upkeep. Unlimited: two people can own the same building.']];
-const ruleShown = (k,r) => !(k==='days'&&r.goal!=='rich')&&!(k==='power'&&!r.heroes);
-const ruleBox = (x,r) => {const [k,t,o,,s]=x;return `<div class="rule"><b>${t}</b>${k==='goal'?o.map(v=>opt(r[k]===v[0],`nrule|${k}|${v[0]}`,v[1],v[2])).join(''):`<div class="chips">${o.map(v=>`<button data-a="nrule|${k}|${v[0]}" class="${r[k]===v[0]?'on':''}" aria-pressed="${r[k]===v[0]}">${v[1]}</button>`).join('')}</div>`}${s?sm(s):''}</div>`};
+ ['land','Buying property',[['normal','Normal'],['hard','Hard'],['unlimited','Unlimited']],1,'Hard: 20% down in cash, one building every 5 days, and each one costs upkeep. Unlimited: two people can own the same building.']];
+const ruleShown = (k,r) => !(k==='days'&&r.goal!=='rich')&&!(/^(power|alerts)$/.test(k)&&!r.heroes)&&!(k==='after'&&r.ends==='off')&&!(/^(loans|land)$/.test(k)&&r.track==='hard');
+const ruleBox = (x,r) => {const [k,t,o,,s,n]=x;return `<div class="rule"><b>${t}</b>${k==='goal'?o.map(v=>opt(r[k]===v[0],`nrule|${k}|${v[0]}`,v[1],v[2])).join(''):`<div class="chips">${o.map(v=>`<button data-a="nrule|${k}|${v[0]}" class="${r[k]===v[0]?'on':''}" aria-pressed="${r[k]===v[0]}">${v[1]}</button>`).join('')}</div>`}${n?`<input id="ru-${k}" type="number" inputmode="numeric" min="${n[0]}" max="${n[1]}" step="${n[2]}" value="${r[k]}" data-rule="${k}" aria-label="${t}, any number">`:''}${s?sm(s):''}</div>`};
+if(ONLINE)document.addEventListener('change',e=>{const k=e.target.dataset.rule,x=k&&RULES.find(x=>x[0]===k);if(x){A.nrule(k,String(cl(Math.round(+e.target.value||0),x[5][0],x[5][1])));draw()}});
 const ruleSay = r => list(RULES.filter(x=>ruleShown(x[0],r)).map(([k,t,o])=>row(t,'',o.find(v=>v[0]===r[k])?.[1]??r[k])).join(''));
 const chipCode = c => `<div class="code" aria-label="Party code ${c}">${[...c].map(l=>`<span>${l}</span>`).join('')}</div>`;
 if(ONLINE){V.party = () => {const g=NET.game,now=Date.now()+NET.skew,left=NET.waiting.filter(i=>i!==NET.me),gone=left.some(i=>now-(NET.status[i]?.seen||0)>30000);
@@ -168,11 +176,11 @@ if(ONLINE){V.party = () => {const g=NET.game,now=Date.now()+NET.skew,left=NET.wa
  sec('Play together',card(`${chipCode(g.code)}<p>On another phone, pick a name and type this code.</p>`))+
  sec('Rules',leader()?card(RULES.filter(x=>x[3]).map(x=>ruleBox(x,g.rules)).join('')+sm('You’re the leader, so you can still change these. The rest was set at the start.')):ruleSay(g.rules)+sm(esc(nameOf(g.leader))+' picks the rules.'))+
  sec('',btn('Switch player','nback','w')+btn('Leave the game','sheet|leave','w'))};
- SH.friend = id => {const s=NET.status[id]?.score,own=(s?.land||[]).map(i=>MKT[i]?.[0]).filter(Boolean);return `<h2>${esc(nameOf(id))}</h2>${s?`<p>Playing as ${esc(s.name)}.</p>${kv('Work',esc(s.job||'Out of work'))}${kv('Worth',short(s.worth))}${kv('Buildings',own.length?own.map(esc).join(', '):'None')}`:'<p>They haven’t made their minifigure yet.</p>'}${s?btn('Send money or a message','sendto|'+id,'b'):''}${leader()?btn('Remove from the party','sheet|kick|'+id,'w'):''}`};
+ SH.friend = id => {const s=NET.status[id]?.score,own=(s?.land||[]).map(i=>MKT[i]?.[0]).filter(Boolean);return `<h2>${esc(nameOf(id))}</h2>${s?`<p>Playing as ${esc(s.name)}.</p>${kv('Work',esc(s.job||'Out of work'))}${kv('Worth',short(s.worth))}${kv('Buildings',own.length?own.map(esc).join(', '):'None')}`:'<p>They haven’t made their minifigure yet.</p>'}${s?btn('Send money or a message','sendto|'+id,'b')+vsRows(id):''}${leader()?btn('Remove from the party','sheet|kick|'+id,'w'):''}`};
  HELP.party=['Party','Everybody in your party, how they’re doing, and the clock you share.\n\nA day is 6 minutes and a night is 3. Skipping needs a yes from everybody. If you play alone, it happens right away.\n\nTo add somebody, give them the four letter code.']}
 
 /* the pages before a game starts */
-const EXTRAS = [[2,'Extra cash','Start with $350 more.'],[3,'Perfect genes','You never get sick from food.'],[3,'Prepper','Start with 10 days of food.'],[4,'Street smart','Start at Criminalism level 1, and know what the old castle really is.'],[5,'Generous parents','A free place to stay and a job at the bookstore.','','home'],[7,'Rich grandfather','A free place to stay, a job at the ranch, and more food.','','home'],[10,'Celebrity parent','They died, and everybody knows your face.'],[-5,'No one likes you','You get 5 more points. People don’t like you for the first 5 days. It wears off over the next 2.']];
+const EXTRAS = [[2,'Extra cash','Start with $350 more.'],[3,'Perfect genes','You never get sick from food.'],[3,'Prepper','Start with 10 days of food. The first 3 nights of an apocalypse are safer.'],[4,'Street smart','Start at Criminalism level 1, and know what the old castle really is.'],[4,'Extra Hard Worker','Every promotion comes a day sooner.'],[3,'Friendly person','Everybody you meet likes you from the start.'],[3,'Brother or sister','You can use their van every other day.'],[8,'Null Event','Cancel one event, after you see what it is.'],[4,'Police family','They make one small case against you go away.'],[6,'Strange birthmark','When you get a random power, you roll twice and keep the better one.'],[5,'Generous parents','A free place to stay and a job at the bookstore.','','home'],[7,'Rich grandfather','A free place to stay, a job at the ranch, more food, and coffee every morning.','','home'],[10,'Celebrity parent','They died, and everybody knows your face. Sometimes somebody follows you.'],[-5,'No one likes you','You get 5 more points. People don’t like you for the first 5 days. It wears off over the next 2.']];
 const ptsLeft = () => NET.game.rules.points-sum(Object.values(D.sk||{}),x=>x)-sum(D.shop||[],i=>EXTRAS[i][0]);
 const errBox = () => NET.err?`<div class="warn red" role="alert">${esc(NET.err)}</div>`:'';
 const top1 = (t,p,back) => `<header class="hd" style="background:#c4160d"><div class="top">${back?`<button class="ib" data-a="${back}" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4 7 12l8 8"/></svg></button>`:'<span style="width:8px"></span>'}<h2>${t}</h2></div><p>${p}</p></header>`;
@@ -206,6 +214,7 @@ function startLife(){NET.on=0;NET.page='life';D={sk:{},shop:[],ln1:NET.people.fi
 function live1(){const g=NET.game,r=g.rules,has1=n=>D.shop.some(i=>EXTRAS[i][1]===n),name=clean(D.ln1).slice(0,22),sk=D.sk,ava=D.ava||'';NET.on=1;NET.err='';
  S=link(fresh());Object.assign(S,{name,ava,day:g.day,night:g.night,bank:0,cashOut:r.cash+(has1('Extra cash')?350:0),sleep:'',at:'bank',job:null,ji:-1,jl:0,jd:0,pay:0,food:has1('Prepper')?10:2,meals:[],tx:[],lastc:0,day0:1,skills:Object.fromEntries(Object.keys(SKILLS).map(k=>[k,sk[k]||0])),mode:r.mode,goal:r.goal,goalN:r.days,heroes:r.heroes,stark:r.stark,apon:r.ends==='off'?0:1,danger:1,newsN:g.news.at(-1)?.n||0,doomed:g.doom?.over?g.doom.id:0,
   news:[...g.news].slice(-6).reverse().map(n=>[n.t,n.s,n.d]).concat([['Election Day is day '+r.vote,`Campaigns open on day ${Math.max(1,r.vote-10)}. Nobody has signed up yet.`,g.day],['Lights seen in the old castle','It has been empty for years, but neighbors say somebody is in there at night.',g.day]]),inbox:[],nid:9,sale:pick(7,MKT.length).filter(i=>!NET.ownerOf(i)),list:[]});
+ S.born=g.day;S.extra=Object.fromEntries(Object.entries({hard:'Extra Hard Worker',friend:'Friendly person',sib:'Brother or sister',nul:'Null Event',cop:'Police family',mark:'Strange birthmark',prep:'Prepper',star:'Celebrity parent',cof:'Rich grandfather'}).filter(([,n])=>has1(n)).map(([k])=>[k,1]));mktNow();
  if(has1('Perfect genes'))S.gene=1;if(has1('Street smart')){S.crim=1;S.hideout=1}if(has1('Celebrity parent')){S.fame=35;S.apps.push('fame')}if(has1('No one likes you')){S.love=-35;S.hate=g.day+5}
  const jb=n=>hire(JOBS.findIndex(j=>j.n===n));if(has1('Generous parents')){S.sleep='Your parents’ house';S.slp=0;jb('Bookstore clerk')}if(has1('Rich grandfather')){S.sleep='Your grandfather’s ranch';S.slp=0;S.food+=3;jb('Field worker')}
  if(g.prices)for(const k in S.px)if(g.prices.px[k])S.px[k]=[g.prices.px[k]];
@@ -213,7 +222,8 @@ function live1(){const g=NET.game,r=g.rules,has1=n=>D.shop.some(i=>EXTRAS[i][1]=
  // At least two of today's openings are ones you could get
  const can=JOBS.map((_,i)=>i).filter(i=>!JOBS[i].crim&&!Object.entries(JOBS[i].sk||{}).some(([k,v])=>S.skills[k]<v)&&!JOBS[i].car&&i!==S.ji);S.list=[...new Set([...pick(Math.min(3,can.length),can.length).map(x=>can[x]),...pick(4,JOBS.length).filter(i=>!JOBS[i].crim&&i!==S.ji)])];
  const m=mail('Lego City','inbox','Welcome to the city',`You have ${usd(cash())} in cash. Take it from the bank tray and put it in front of you.\n\n${S.sleep?`You’re staying at ${S.sleep.replace('Your','your')}, for free.`:'You need somewhere to sleep before anybody will hire you. The Boutique Hotel has rooms from $100 a night, and the Property app has homes to rent.'}\n\n${S.job?`You start work as a ${low1(S.job)} today.`:'Then open Jobs and find work.'} The rest is up to you.`,S.sleep?[['Open Jobs','open|jobs']]:[['Go to the hotel','at|hotel|room'],['Find a place to rent','open|property|rent']]);
- NET.saved='';NET.page=null;dirty=1;lastPush=0;keep.set('backup',null);desk();if(r.heroes&&r.power==='random')givePow(rollPow(),'You were born different');else{open2('inbox');U.msg=m.id;m.r=1}ban=null;step();draw();checkIn()}
+ NET.saved='';NET.page=null;dirty=1;lastPush=0;keep.set('backup',null);desk();if(r.biz){if(!S.lic.includes('Service'))S.lic.push('Service');if(!has('business'))S.apps.push('business');D.cn=S.name.split(' ').at(-1)+' Cleaning';D.k='clean';D.cf='';S.skills.Organization=Math.max(1,S.skills.Organization);A.found('Service','clean');const c=S.cos.at(-1);if(c){c.p='Top to bottom clean';c.funds=Math.max(c.funds||0,3000);c.live=1}D={}}
+ if(r.heroes&&r.power==='random')givePow(rollPow(),'You were born different');else if(r.heroes&&r.power==='c')givePow(mkPow('C',ri(0,POW.C.length-1)),'You were born different');else if(r.heroes&&r.power==='pick'){U.app=null;sheet('pickp')}else{open2('inbox');U.msg=m.id;m.r=1}ban=null;step();draw();checkIn()}
 function desk(){$('desk').innerHTML=`<h1>Lego City</h1><p>${NET.game?`Party code ${NET.game.code}`:'Open this page on your phone.'}</p><p class="fine">Your phone is a helper. The game happens on the table.</p>`}
 document.addEventListener('lego-photo',e=>{if(NET.page==='life'){D.ava=e.detail;draw()}});
 if(ONLINE){keep.set('device',NET.device);NET.page='load';desk();draw();load().catch(e=>{NET.err=e.message}).finally(draw)}

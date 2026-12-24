@@ -82,8 +82,8 @@ function sellDay(c,o){
  }else{
   wkPre(c);matDeal(c,o);batDay(c,o);c.short=0;
   let left=W*(c.bat?.5:1);const F1=2800;
-  for(const x of [...c.cons]){const p=c.prods.find(p=>p.id===x.p);if(!p)continue;const b=Math.min(p.built||0,x.left);if(b){p.built-=b;x.left-=b;rev+=b*x.price*(1-x.up/100);sold+=b}
-   const n=Math.min(x.left,left*.75*F1/p.F+(x.part||0)),w=Math.floor(n),f=canMake(c,p,w);if(f<w)c.short+=w-f;x.part=f<w?0:n-w;left-=f*p.F/F1;x.left-=f;rev+=f*x.price*(1-x.up/100);sold+=f;mat+=useMat(c,f*mfOf(c,p));roy+=f*(p.roy||0);p.last=f+b;
+  for(const x of [...c.cons]){const p=c.prods.find(p=>p.id===x.p);if(!p)continue;const b=Math.min(p.built||0,x.left);if(b){p.built-=b;x.left-=b;rev+=b*x.price*(1-x.up/100)*warF(x.b);sold+=b}
+   const n=Math.min(x.left,left*.75*F1/p.F+(x.part||0)),w=Math.floor(n),f=canMake(c,p,w);if(f<w)c.short+=w-f;x.part=f<w?0:n-w;left-=f*p.F/F1;x.left-=f;rev+=f*x.price*(1-x.up/100)*warF(x.b);sold+=f;mat+=useMat(c,f*mfOf(c,p));roy+=f*(p.roy||0);p.last=f+b;
    if(x.left<=0){c.cons.splice(c.cons.indexOf(x),1);c.pop[0]=Math.min(100,c.pop[0]+4);c.trust=(c.trust||0)+1;wkDone(c,x);mail(x.b,'business','Everything arrived',`All ${x.n} came on time. We’ll remember that.`,[['Open the company','co|'+c.id]])}
    else if(S.day>=x.due){const pen=Math.round(x.left*x.price*(.25+x.up/100));c.cons.splice(c.cons.indexOf(x),1);c.pop[0]*=.85;c.funds-=pen;c.trust=(c.trust||0)-2;mail(x.b,'business','You missed the deadline',`${x.left} of ${x.n} never came. The contract is over and you owe ${usd(pen)}, including what we paid up front.`,[['Open the company','co|'+c.id]])}}
   const civ=c.prods.filter(p=>p.on&&!p.big);const ds=civ.map((p,i)=>{let w=0;const q=prodQ(c,p)*(p.fresh>0?1.12:1),r=p.price/fairOf(p);for(let a=0;a<=c.reach;a++){const [s,aw]=shareOf(c,r,q,a,p.lock);w+=12*F1/p.F*m.mkt*fameMul(c)*wkDem(c,p)*(c.k==='weapons'?S.stark==='after'?1.35:.95:1)*area[a]*rnd(.8,1.2)*aw*s/(1+.5*i)}if(p.fresh>0)p.fresh--;return [p,w,q,r]});

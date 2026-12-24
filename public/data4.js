@@ -153,4 +153,5 @@ villain:['The villains won','They run the city now, and they want everyone to kn
 
 const fresh4 = () => ({name:'Max Bricker',ava:'',gen:1,mor:55,stark:'before',goal:'free',goalN:50,won:0,race:[],people:[],pid:0,talked:{},wrong:[],spouse:0,dating:0,kids:[],rift:null,
  power:null,ss:0,hp:100,arm:'',arms:[],camps:[],train:null,love:0,wins:0,ident:0,mask:1,astra:0,aveng:0,nem:null,hal:[],team:null,tony:{t:0,d:0,st:0},
- fam:{w:0,e:0},pact:{w:0,e:0},prot:{w:0,e:0},memb:null,rat:0,jailed:0,lastc:14,lab:null,dirty:0,stash:0,fronts:{},nope:{},gone:[],cell:[],suitm:0,sup:{},apAt:null,king:0,bots:[],vs:{},hen:null,fame:0,scand:null,apoc:null,mug:0,ff:null,stones:[],sq:null,cat:null,catd:[],grps:[],myP:[],myL:[],sc:null,avfoe:0,thn:0});
+ fam:{w:0,e:0},pact:{w:0,e:0},prot:{w:0,e:0},memb:null,rat:0,jailed:0,lastc:14,lab:null,dirty:0,stash:0,fronts:{},nope:{},gone:[],cell:[],suitm:0,sup:{},apAt:null,king:0,bots:[],vs:{},hen:null,fame:0,scand:null,apoc:null,mug:0,ff:null,stones:[],sq:null,cat:null,catd:[],grps:[],myP:[],myL:[],sc:null,avfoe:0,thn:0,
+ extra:{},furn:{},help:[],plots:[],spots:{},ruins:[],ruind:0,secr:[],taught:[],learn:null,hunt:null,hhunt:null,pend:null,war:0,realm:null,half:0,mallh:0,wave:0,draft:0,bald:0,goat:0,surv:0,ended:null,duty:null,puck:null,avsuit:0,cellk:'',jesc:0,jlen:0});

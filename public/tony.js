@@ -45,7 +45,7 @@ A.tonyfr = k => {const t=S.tony;if(t.fd>S.day||t.t<45)return;t.fd=S.day+5;if(k==
 A.tonypay = () => {if(S.bank<150000)return;tx('Paid Tony back',-150000);S.tony.owe=0;S.tony.t=cl(S.tony.t+8,-100,100);sheet('say','“I’d forgotten all about it.”','He had it written on the wall.')};
 const tonyPal = () => S.stark==='after'&&S.tony.t>=45&&!S.tony.gone&&(S.tony.hd||0)<=S.day&&S.mor>=32?[{n:'Iron Man',tony:1,sd:35,P:26,k:'X',pw:'Arc blast',up:'B',dn:'E',hp:220,mx:220,en:3,spd:2,pal:1}]:[];
 const avPal = () => S.aveng?[{n:'An Avenger',sd:3,P:18,k:'E',pw:'Lightning',up:'X',dn:'T',hp:200,mx:200,en:3,spd:2,pal:1}]:[];
-const allPals = x => {const t=tonyPal();if(t.length)S.tony.hd=S.day+6;return [...t,...avPal(),...(x||[]),...teamPals()].sort((a,b)=>b.P-a.P).slice(0,3)};
+const allPals = x => {const t=tonyPal();if(t.length)S.tony.hd=S.day+6;return [...t,...strike(),...avPal(),...(x||[]),...teamPals()].sort((a,b)=>b.P-a.P).slice(0,3)};
 const anyPals = () => tonyPal().length||S.aveng||teamPals().length;
 A.tonylic = () => {const c=S.cos.find(c=>c.k==='weapons'&&!c.out);c.funds-=400000;c.arc=1;S.tony.day=S.day;sheet('say','You have arc technology','Everything your weapons company makes is better now.')};
 A.tonyduo = () => {const c=S.cos.find(c=>c.k==='weapons'&&!c.out);addLead(c);S.tony.day=S.day;S.tony.t-=6;sheet('say','“Fine. One deal. Try to look like you belong.”','A buyer wants to talk. See Contracts.','See it','co|'+c.id+'|deals')};

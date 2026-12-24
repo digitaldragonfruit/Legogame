@@ -39,7 +39,7 @@ const APPS = [
 {id:'pets',ic:'paw',n:'Pets',c:'#a05a00',req:'Nothing. Free to get.',ok:s=>1,d:'Buy a pet, feed it and rent it out.'},
 {id:'family',ic:'ring',n:'Family',c:'#a3376b',req:'Get married',d:'Your spouse, your children, and who carries on if you die.'},
 {id:'scanner',ic:'radio',n:'Scanner',c:'#24407a',req:'Nothing. Free to get.',ok:s=>1,d:'Buy a police scanner inside, then hear crime alerts at night.'},
-{id:'secrets',ic:'eye',n:'Secrets',c:'#5b2a86',req:'Witness somebody’s crime',d:'What you saw, who did it, and how much to ask for.'},
+{id:'secrets',ic:'eye',n:'Secrets',c:'#5b2a86',req:'See somebody commit a crime',d:'What you saw, who did it, and how much to ask for.'},
 {id:'cityhall',ic:'globe',n:'City Hall',c:'#8d1f16',req:'Run for mayor. Campaigns start on day 50.',d:'Policies, polls, fundraisers, and the city budget if you win.'},
 {id:'empire',ic:'crown',n:'Empire',c:'#7a5c00',req:'Own 2 companies',ok:s=>s.cos.length>1,d:'See every company on one calm screen and hire a CEO to run them for you.'},
 {id:'astra',ic:'star',n:'Astra Corps',c:'#123a8c',req:'Get powers, or buy a suit. Heroes must be turned on.',d:'Your hero sheet, missions and villain alerts.'}
@@ -62,14 +62,14 @@ hall:{n:'Town Hall',m:56,i:'hall',sec:[1,1,1,0],do:[]},
 books:{n:'Book Store',m:29,i:'books',sec:[0,1,0,0],do:[['Study for a day','train|Intelligence'],['Shoplift','crime|shoplift',1],['Rob the store','crime|store',1]]},
 hotel:{n:'Boutique Hotel',m:55,i:'hotel',sec:[1,0,1,0],do:[['Rent a room','room'],['Break into a room','crime|house',1]]},
 bugle:{n:'Daily Bugle',m:38,i:'bugle',sec:[1,1,1,0],do:[['Read the paper','open|news']]},
-bakery:{n:'Bakery',m:35,i:'bakery',sec:[0,1,0,0],do:[['Bread','eat|Bread'],['Pretzel','eat|Pretzel'],['Rob the store','crime|store',1]]},
+bakery:{n:'Bakery',m:35,i:'bakery',sec:[0,1,0,0],do:[['Bread','eat|Bread'],['Pretzel','eat|Pretzel'],['Pie','eat|Pie'],['Croissant','eat|Croissant'],['Pastry','eat|Pastry'],['Rob the store','crime|store',1]]},
 flower:{n:'Flower shop',m:33,i:'flower',sec:[0,0,0,0],do:[['Shoplift','crime|shoplift',1],['Rob the store','crime|store',1]]},
 blue:{n:'2 Story Blue Creator House',m:30,i:'blue',sec:[0,1,0,0],do:[['Break in','crime|house',1]]},
 garage:{n:'Joe’s Garage',m:36,i:'garage',sec:[1,0,0,0],do:[['Buy a vehicle','open|garage|shop'],['Steal a car','crime|car',1]]},
 cinema:{n:'Palace Cinema',m:54,i:'cinema',sec:[1,0,1,0],do:[['Pick a pocket in line','crime|pocket',1]]},
 sanctum:{n:'Doctor Strange’s Apartment',m:24,i:'sanctum',sec:[1,1,1,0],do:[['Break in','crime|house',1]]},
-market:{n:'The Market',i:'market',sec:[0,0,0,0],do:[['Apple','eat|Apple'],['Banana','eat|Banana'],['Carrot','eat|Carrot'],['Pick a pocket','crime|pocket',1]]},
-bar:{n:'The Bar',m:34,i:'bar',sec:[0,0,1,0],do:[['Hot dog','eat|Hot dog'],['Pizza','eat|Pizza'],['Rob the bar','crime|store',1]]},
+market:{n:'The Market',i:'market',sec:[0,0,0,0],do:[['Apple','eat|Apple'],['Banana','eat|Banana'],['Carrot','eat|Carrot'],['Cherry','eat|Cherry'],['Pineapple','eat|Pineapple'],['Pick a pocket','crime|pocket',1]]},
+bar:{n:'The Bar',m:34,i:'bar',sec:[0,0,1,0],do:[['Hot dog','eat|Hot dog'],['Pizza','eat|Pizza'],['Beer','eat|Beer'],['Rob the bar','crime|store',1]]},
 castle:{n:'Abandoned Castle',m:41,i:'castle',sec:[0,0,0,0],do:[['Go inside','castle']]},
 dm:{n:'Dunder Mifflin',m:57,i:'dunder',sec:[1,1,1,0],do:[]},
 tower:{n:'Avengers Tower (BIG)',m:52,i:'tower',sec:[1,1,1,1],do:[]},
@@ -96,7 +96,7 @@ ranch:{n:'Griffin Ranch',i:'farm',sec:[0,0,0,0],do:[['Farm shipment','eat|Farm s
 safari:{n:'Jurassic Adventures',i:'jungle',sec:[1,0,1,0],do:[]}};
 // The 57 buildings: name, cost, rent a day per story
 const MKT = [["Mansion",150000,650],["Large 1 story house",75000,1000],["Small 2 story house",75000,550],["Tech shop",80000,600],["Mall Toy store",30000,750],["Mall City Coffee Shop",30000,750],["Mall City Coffee Stand",5000,350],["Mall Ice cream shop",17000,450],["Mall Lego store",7000,350],["Mall furniture store",30000,1000],["Park Stage",20000,1000],["Police Station",500000,10000],["Police Shooting range",130000,15000],["Fire Station",500000,10000],["Hospital",650000,10000],["Court room",500000,10000],["Gun Shop",90000,900],["Old repair shop",5000,100],["Hagrid’s Shack",25000,150],["Car wash",60000,800],["Tiny 3 story house",65000,300],["Pizza / Karate Building",65000,500],["Old Bank building",125000,1500],["Doctor Strange’s Apartment",250000,1000],["New Bricktrons Bank",450000,4000],["2 Story Toy Shop",50000,250],["2 Story small shop",45000,200],["3 Story small shop",45000,150],["Book Store",380000,1350],["2 Story Blue Creator House",200000,1250],["3 Story Restaurant / Music Studio / Dance Studio",550000,4500],["1 story Small White Restaurant",20000,750],["2 Story Flower shop / Photo studio",300000,2500],["1 story Hobbit Restaurant",50000,350],["3 Story Bakery / Dentistry / Home",650000,6000],["Joe’s garage / Animal care / Home",650000,5500],["2 Story Modern White home",250000,900],["Daily Bugle",1000000,5000],["Avengers Tower (small)",800000,10000],["Avengers Building",600000,8000],["Castle",400000,50],["Windmill",65000,2000],["Shakespeare style homes",100000,250],["Broken Shack",30000,50],["1 story Beach house",90000,100],["Beach lifeguard stand",30000,200],["Anton’s bait shop",250000,1500],["Beach Hot dog stand",3000,300],["Beach Coffee Stand",3500,350],["Meat Stand",2000,400],["Beach water tower",1000,50],["Avengers Tower (BIG)",5000000,50000],["Home Alone Mansion",2000000,7500],["Palace Cinema",750000,2000],["Boutique Hotel",650000,7000],["Town Hall",750000,10000],["Dunder Mifflin",3000000,50000]];
-const FOOD = {Apple:[50,1],Banana:[50,1],Carrot:[100,2],Donut:[50,.5],Coffee:[50,1],Bread:[100,2],Pretzel:[100,1],'Ice cream':[50,1],'Hot dog':[100,2],Pizza:[100,3],Fish:[100,2],Steak:[250,3],Turkey:[500,6],'Farm shipment':[1500,50]};
+const FOOD = {Apple:[50,1],Banana:[50,1],Carrot:[100,2],Donut:[50,.5],Coffee:[50,1],Bread:[100,2],Pretzel:[100,1],'Ice cream':[50,1],'Hot dog':[100,2],Pizza:[100,3],Fish:[100,2],Steak:[250,3],Turkey:[500,6],'Farm shipment':[1500,50],Cherry:[50,.5],Pineapple:[100,2],Pie:[150,2],Croissant:[100,1],Pastry:[50,.5],Beer:[150,-1]};
 // Gear: price, what it says, columns it lowers, Criminalism level needed. Columns: 0 police, 1 video, 2 witness, 3 footprints, 4 fingerprints
 const GEAR = {
 Mask:[50,'Needed for any robbery','',0],Gloves:[50,'Fingerprints -1','4:1',0],'Shoe covers':[50,'Footprints -1','3:1',0],'Loot bag':[500,'Carry all of it, not half','',0],

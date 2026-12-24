@@ -1,20 +1,20 @@
 'use strict';
 /* The fighting system. Real dice, rounds, powers that beat each other, and teams on both sides. */
-const rollPow = low => {const t=low?ri(2,9):d6()+d6(),c=t<=7?'C':t<=10?'B':t===11?'A':'S';return mkPow(c,ri(0,POW[c].length-1))};
+const rollPow = low => {const one=()=>low?ri(2,9):d6()+d6(),t=perk('mark')?Math.max(one(),one()):one(),c=t<=7?'C':t<=10?'B':t===11?'A':'S';return mkPow(c,ri(0,POW[c].length-1))};
 const mkPow = (c,i) => {const p=POW[c][i];return {c,i,n:p[0],d:p[1],k:p[2],up:p[3],dn:p[4]}};
 const suitCo = () => S.cos.find(c=>c.id===S.suit), suitCls = c => c?.suit?wantCls(suitSpent(c.suit)):'';
 // What you’re wearing: the prototype, or one of the versions you saved. How much of it you can use depends on four skills.
 const wornV = () => {const g=wornG();return g?markV(g):0}, wornCls = () => wantCls(wornV());
 const suitPot = v => {const r=v/(155000*suitF());return r<1?0:Math.min(40,8*r**.183)}, suitEff = () => .25+.75*sum(SKS,k=>Math.min(1,S.skills[k]/16))/4, suitP = () => suitPot(wornV())*pwrM(wornG())*suitEff()*condM();
 const skillPts = v => v>=12?6:v>=9?5:v>=7?4:v>=5?3:v>=3?2:v>=1?1:0, tacPts = v => v>=14?8:v>=10?6:v>=6?4:v>=3?2:0;
-const campB = k => sum(S.camps,i=>CAMPS[i][2][k]||0);
+const campB = k => sum(S.camps,i=>CAMPS[i][2][k]||0)+teachB(k);
 // Your rating uses the same parts as the hero sheet: ability, weapon, skill and tactics
 const myAb = () => Math.max(S.power?ABIL[S.power.c]:0,Math.round(suitP()))+(S.ss?3:0);
-const myPow = () => 3+myAb()+(S.arm?WEAPONS[S.arm][1]:0)+skillPts(Math.max(S.skills.Fighting,S.skills.Aiming))+tacPts(S.skills.Intelligence)+campB('tac')+stoneP()+(S.apoc?.side==='join'?4:0);
+const myPow = () => 3+myAb()+(S.arm?WEAPONS[S.arm][1]:0)+skillPts(Math.max(S.skills.Fighting,S.skills.Aiming))+tacPts(S.skills.Intelligence)+campB('tac')+campB('str')+campB('acc')+(S.arm?campB('arm'):0)+(S.avsuit?2:0)+stoneP()+(S.apoc?.side==='join'?4:0);
 // Your own body. The suit has its own health.
 // How big you've gotten, 0 to 1: strong, rich or famous for winning. A quiet life stays quiet.
 const stage = () => cl(Math.max((myPow()-6)/16,Math.log10(Math.max(1,(S.bank+sum(S.cos.filter(c=>!c.out),c=>Math.max(0,c.funds)))/60000))/2.6,(S.wins||0)/14),0,1), early = () => cl(.25+S.day/80+stage()*1.2,.25,1);
-const maxHp = () => Math.round((S.power||S.ss?200:100)*(1+campB('hp')));
+const maxHp = () => Math.round((S.power||S.ss?200:100)*(1+campB('hp')+(S.avsuit?.33:0)));
 const myKind = () => {const s=suitP();return S.power&&ABIL[S.power.c]>=s?S.power.k:s?'X':S.ss?'B':''};
 const meF = () => {const p=S.power,x=p&&myKind()===p.k?p:myKind()==='X'?{n:'Your suit',up:'B',dn:'E',c:wornCls()}:S.ss?{n:'Super soldier strength',up:'B',dn:'M',c:'C'}:null;return {me:1,n:'You',ph:S.ava,sd:seedOf(S.name),P:myPow(),k:myKind(),pw:x?.n||'',up:x?.up||'',dn:x?.dn||'',c:x?.c||'',hp:S.hp*maxHp()/100,mx:maxHp(),en:3,spd:mySpd()}};
 // Villains who are free right now. Dead ones never come back, and the ones in jail have to get out first.
@@ -52,12 +52,12 @@ V.fight = () => {const f=S.ff;if(!f)return '';const foes=up(f.foes),me=f.us[0],t
  (S.heroes&&!f.r&&(S.power||S.suit)?sec('',card(opt(!!S.mask,'fmask|1','Wear your mask','Nobody learns who you are')+opt(!S.mask,'fmask|0','Show your face','The city loves you faster. So do your enemies'))):''))+
  (f.log.length>(over?1:0)?sec('What happened',card(f.log.slice(over?1:0,9).map(l=>`<p class="sm">${l}</p>`).join(''))):'')};
 A.fmask = n => {S.mask=+n};A.ftg = i => {S.ff.tg=+i};
-const talkF = f => cl(7-Math.floor(S.skills.Debate/3)-(sideP(f.us)>sideP(f.foes)*1.3?1:0)+(f.foes.some(x=>x.P>12)?1:0)-(stone('Mind')?2:0),2,6), fastF = f => f.us[0].spd-Math.max(0,...up(f.foes).map(x=>x.spd)), runF = f => stone('Space')?1:cl(4+(sideP(f.foes)>sideP(f.us)*1.3?1:0)-Math.round(fastF(f)),1,6);
+const talkF = f => cl(7-Math.floor(S.skills.Debate/3)-(sideP(f.us)>sideP(f.foes)*1.3?1:0)+(f.foes.some(x=>x.P>12)?1:0)-(stone('Mind')?2:0),2,6), fastF = f => f.us[0].spd-Math.max(0,...up(f.foes).map(x=>x.spd)), runF = f => stone('Space')||learned(14)?1:cl(4+(sideP(f.foes)>sideP(f.us)*1.3?1:0)-Math.round(fastF(f)),1,6);
 const dmgOf = (a,b,v,pw,f) => {const e=ENV[f.env][2],n=S.night&&a.me&&campB('night')&&!f.r?campB('night'):0,P=a.P+n+(a.boost?3:0);let d=7*(P+8)/(b.P+8)*(v+2)*(pw?1.45*(b.me&&stone('Reality')?Math.min(1,matchup(a,b)):matchup(a,b))*(e[a.k]||1):1);if(!a.me&&b.me&&a.k==='M'&&campB('mind'))d*=.5;if(b.me)d*=.88;if(b.blk)d*=.45;if(up(f.foes).length>1&&!a.me&&!a.pal)d*=.75;return Math.max(3,Math.round(d))};
 A.fr = v => {v=val(v);const f=S.ff;if(!f||f.over)return;const me=f.us[0],mv=D.mv||'hit',o=[],foes=up(f.foes),wp=/^w\d/.test(mv)?f.ws?.[+mv.slice(1)]:null;if(/^w\d/.test(mv)&&!canW(f,wp))return;f.r++;f.wr=0;if(f.su&&!f.off)f.pw=Math.min(f.pm,f.pw+f.pu+(mv==='blk'?3:0));if(mv!=='run')f.chase=0;f.sh=Math.max(0,(f.sh||0)-1);let t=f.foes[f.tg]?.hp>0?f.foes[f.tg]:foes[0];me.blk=0;
  if(mv==='talk'){if(v>=talkF(f)){f.log.unshift(`You rolled a ${v}. They lowered their hands.`);return endF('talk')}o.push(`You rolled a ${v}. They weren’t listening.`)}
  if(mv==='off'){suitOff(f);o.push('You climbed out of the suit.'+(v>2?' Nobody touched you.':''))}
- if(mv==='run'){if(v>=runF(f)){if(!f.chase&&fastF(f)<2){f.chase=1;f.log.unshift(`You rolled a ${v}. You’re running, and they’re right behind you.`);return}f.log.unshift(`You rolled a ${v} and got out of there.`);return endF('run')}f.chase=0;o.push(`You rolled a ${v}. ${f.chase?'They caught up':'They cut you off'}.`)}
+ if(mv==='run'){if(v>=runF(f)){if(!f.chase&&fastF(f)<2&&!learned(14)){f.chase=1;f.log.unshift(`You rolled a ${v}. You’re running, and they’re right behind you.`);return}f.log.unshift(`You rolled a ${v} and got out of there.${learned(14)?' '+slip():''}`);return endF('run')}f.chase=0;o.push(`You rolled a ${v}. ${f.chase?'They caught up':'They cut you off'}.`)}
  if(mv==='med'){S.bag--;me.hp=Math.min(me.mx,me.hp+30+v*5);o.push(`You patched yourself up for ${30+v*5}.`)}
  if(mv==='blk'){me.blk=1;me.en=Math.min(3,me.en+(v>=3?2:1));me.boost=1;o.push(`You rolled a ${v}. You’re ready for it.`)}
  if(wp){if(wp.x&&!wp.st)f.pw-=wp.c;else wp.u--;f.wr=wp.w||0;if(wp.t==='soul'){me.hp=me.mx;f.su.hp=f.su.mx;o.push('The Soul Stone put everything back the way it was.')}if(wp.t==='mind'){const x=[...up(f.foes)].sort((a,b)=>b.P-a.P)[0];if(x.P<me.P*1.15){x.hp=0;o.push(`${esc(x.n)} sat down and forgot why they were angry.`)}else{x.stn=1;x.hp-=x.mx*.3;o.push(`${esc(x.n)} fought it, but it hurt.`)}}if(wp.t==='snap'){up(f.foes).forEach(x=>x.hp=0);o.push('You snapped. They turned to dust.')}if(wp.t==='smoke'){f.log.unshift('You filled the street with smoke and left.');return endF('run')}if(wp.t==='shield'){f.sh=2;o.push('Your shield is up for two rounds.')}if(wp.t==='med'){const h=Math.round(me.mx/3);me.hp=Math.min(me.mx,me.hp+h);o.push(`Your suit patched you up for ${h}.`)}}
@@ -82,9 +82,9 @@ A.fend = how => {const f=S.ff;if(!f)return A.home();const w=f.over;S.ff=null;U.a
  for(const p of f.us.slice(1)){const m=S.team?.m.find(m=>m.id===p.id);if(m)m.hp=cl(Math.round(p.hp/p.mx*100),5,100)}
  if(!f.safe)gunFell(f.us.slice(1));
  let died=0;if(w==='lose'){S.hp=12;const dp=[.04,.12,.28,.42][Object.keys(MODES).indexOf(S.mode)]*(f.safe?0:1)*(sideP(f.foes)>=sideP([me])*2.5?1.6:1);if(!me.pw.includes('Immortality')&&Math.random()<dp)died=1}
- if(w==='win'){if(how==='kill'){morals(-9);S.love=cl(S.love-5,-100,100)}if(!f.safe)villainFate(f,how);if(how==='go')morals(1);if(how==='cops')morals(2);if(!f.safe&&f.su&&S.suit&&wornCls())suitSeen('fight');if(d6()>=5&&S.skills.Fighting<16)S.skills.Fighting++}
+ if(w==='win'){if(how==='kill'){morals(-9);S.love=cl(S.love-5,-100,100)}if(!f.safe)villainFate(f,how);if(how==='go')morals(1);if(how==='cops'){morals(2);if(hasF('Handcuffs')&&!f.x.pid)tx('Handed to the police',500)}if(!f.safe&&f.su&&S.suit&&wornCls())suitSeen('fight');if(d6()>=5&&S.skills.Fighting<16)S.skills.Fighting++}
  if(!f.safe&&!S.mask&&S.heroes)S.ident=cl(S.ident+20,0,100);if(!f.safe&&S.mask&&Math.random()<.08)S.ident=cl(S.ident+10,0,100);
- if(died)return die(`${f.foes[0].n} beat you${f.x.where?' at '+f.x.where:''}.`);
+ if(died&&!orDie(`${f.foes[0].n} beat you${f.x.where?' at '+f.x.where:''}.`))return;
  (FEND[f.end]||FEND.none)(w,how,f)};
 const bed = 'Rest, or see a doctor in the Hospital app.';
 FEND.none = (w,how,f) => {const g=w==='win'?f.foes[0].rw:0;if(g)tx('Reward',g);if(w==='win')sheet('say','It’s over',`${f.foes[0].n} ${how==='kill'?'is gone.':how==='cops'?'is in the back of a police car.':'ran off without looking back.'}${g?'\n\nYou got '+usd(g)+'.':''}`);else if(w==='lose')sheet('say','You wake up in the hospital','You’re badly hurt. '+bed,'See how bad it is','heal')};
@@ -92,16 +92,16 @@ FEND.none = (w,how,f) => {const g=w==='win'?f.foes[0].rw:0;if(g)tx('Reward',g);i
 const mugged = () => {const t=any(THUGS.slice(0,4)),n=S.mode==='easy'?1:ri(1,2);const f=[foeF(t)];if(n>1)f.push(foeF(['His friend',4,'','A bat','','']));fight({t:'Somebody steps out of the dark',why:'“Wallet. Now.”',foes:f,end:'mug'})};
 FEND.mug = (w,how,f) => {if(w==='win'){tx('What they had on them',250);sheet('say','They picked the wrong person','You found $250 in their pockets.')}else if(w==='lose'){const n=Math.min(2500,Math.round(Math.max(0,S.bank)*.08));tx('Stolen card',-n);sheet('say','They took your wallet',`${usd(n)} is gone. ${bed}`)}else sheet('say','That was close','Stay out of the dark, or bring something to fight with.')};
 A.wshop = () => sheet('wshop');
-SH.wshop = () => `<h2>Weapons</h2><p>One at a time. It adds to your strength in every fight.</p>${Object.entries(WEAPONS).filter(([n,w])=>!w[3]||S.items.some(i=>i.w===n)).map(([n,w])=>opt(S.arm===n,'warm|'+n,n,w[2]+'. +'+w[1],hasArm(n)?S.arm===n?'Carrying':'Carry':short(w[0]),!hasArm(n)&&(w[1]===4&&!S.astra&&Math.max(S.fam.w,S.fam.e)<40||w[1]>4&&!S.astra))).join('')}${opt(null,'buybag','First aid kit','Use it in a fight. Heals 40','$300')}`;
+SH.wshop = () => `<h2>Weapons</h2><p>One at a time. It adds to your strength in every fight.</p>${Object.entries(WEAPONS).filter(([n,w])=>!w[3]||S.items.some(i=>i.w===n)).map(([n,w])=>opt(S.arm===n,'warm|'+n,n,w[2]+'. +'+w[1],hasArm(n)?S.arm===n?'Carrying':'Carry':short(sP(w[0])),!hasArm(n)&&(w[1]===4&&!S.astra&&Math.max(S.fam.w,S.fam.e)<40||w[1]>4&&!S.astra))).join('')}${opt(null,'buybag','First aid kit','Use it in a fight. Heals 40','$300')}`;
 const hasArm = n => S.arms.includes(n)||S.items.some(i=>i.w===n);
-A.warm = n => {if(hasArm(n)){S.arm=S.arm===n?'':n;return}pay(WEAPONS[n][0],n,h=>{S.arms.push(n);S.arm=n;sheet('say','You’re carrying it','Put it in your minifigure’s hand.')})};
+A.warm = n => {if(hasArm(n)){S.arm=S.arm===n?'':n;return}pay(sP(WEAPONS[n][0]),n,h=>{S.arms.push(n);S.arm=n;sheet('say','You’re carrying it','Put it in your minifigure’s hand.')})};
 A.buybag = () => pay(300,'First aid kit',()=>{S.bag=(S.bag||0)+1;sheet('wshop')});
 A.heal = () => {if(!has('health'))S.apps.push('health');open2('health')};
 const HEALS = () => {const h=100-S.hp,f=S.astra?0:1;return [['A nurse','About a day',Math.round((200+h*8)*f),30],['A good doctor','Same day',Math.round((800+h*45)*f),60],['The best surgeon in the city','You walk out new',Math.round((4000+h*220)*f),100]]};
 V.health = () => {const dn=S.hp<100;return hd('health','Hospital',`<div class="big">${Math.round(S.hp*maxHp()/100)}<span class="un2"> of ${maxHp()} health</span></div>`)+sec('',card(`${HPB({hp:S.hp,mx:100},'bigh')}<p>${S.hp>85?'You’re in good shape.':S.hp>55?'Cuts and bruises.':S.hp>30?'Something’s broken. Don’t fight like this.':'You’re in bad shape. One more hit could kill you.'}</p>${S.sick?`<p class="warn in">You’re also sick. ${btn('Buy pills','at|hosp|pills','w')}</p>`:''}`))+
  (dn?sec('Get better',list(HEALS().map((d,i)=>row(d[0],d[1]+(d[3]<100?', heals about '+d[3]+'%':''),d[2]?usd(d[2]):'Free','at|hosp|healgo~'+i)).join(''))+sm(S.astra?'Astra Corps pays your medical bills.':'Resting heals about 12% every night.')):'')+sec('Ready for a fight?',list(row('Your strength',S.power?S.power.n:S.suit?'With the suit':'Skills and weapons',myPow())+row('Carrying','',S.arm||'Nothing','at|gun|wshop')))};
 A.healgo = i => {const d=HEALS()[+i];open2('health');const f=()=>{S.hp=Math.min(100,S.hp+d[3]);S.sick=0;sheet('say','You feel better',S.hp>=100?'Good as new.':'Take it easy for a few days.')};d[2]?pay(d[2],d[0],f):f()};
-function healNight(){S.hp=Math.min(100,S.hp+(/Heal|Regen|Immortal/.test(S.power?.n||'')?30:12)+comfort()+(S.food>0?0:-8));if(S.team)S.team.m.forEach(m=>m.hp=Math.min(100,m.hp+10+S.team.base*6))}
+function healNight(){S.hp=Math.min(100,S.hp+(/Heal|Regen|Immortal/.test(S.power?.n||'')?30:12)+comfort()+restB()+(S.food>0?0:-8));if(S.team)S.team.m.forEach(m=>m.hp=Math.min(100,m.hp+10+S.team.base*6))}
 
 FEND.scan = (w,how,f) => {const a=S.alerts[f.x.i];if(w==='win'){if(a)a[3]='You stopped it.';S.wins++;lov(S.mask?1.5:3);tx('Reward from the city',500);headline('Somebody stopped a crime at '+f.x.where,'Nobody knows who it was.');sheet('say','You stopped them','The city sent you $500.')}else{if(a)a[3]='They got away.';sheet('say','They got away',w==='lose'?bed:'Another night.')}};
 
