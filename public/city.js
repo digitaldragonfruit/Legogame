@@ -45,7 +45,7 @@ A.flco = k => {if(!S.lic.includes('Service'))return sheet('say','You need a serv
 const floorsOf = i => {const m=/(\d) ?story/i.exec(MKT[i][0]);return m?+m[1]:i===0?3:i===52?4:1}, isHome = i => /house|home|mansion|castle|shack|apartment|avengers/i.test(MKT[i][0])&&!/shop|dent|garage|toy/i.test(MKT[i][0]);
 const propRent = p => p.burn?0:sum(p.rents,x=>x), rentPcts = [75,90,100,110,125,150,175], rentRow = p => RENT.find(r=>r[0]>=p)||RENT.at(-1);
 const newProp = i => {const b=MKT[i][2],h=isHome(i);if(NET.on)S.lastB=S.day;S.props.push({i,d:S.day,home:h,fl:floorsOf(i),rents:h?[]:[b],pct:100,ad:0,rd:0,ask:S.day+5,sell:0});S.sale=S.sale.filter(x=>x!==i);delete S.deal[i]};
-A.rebuild = x => {const p=S.props[+x];pay(MKT[p.i][1]*.3,'Rebuilding '+low1(MKT[p.i][0]),()=>{p.burn=0;U.sheet=null})};
+A.rebuild = x => {const p=S.props[+x];pay(MKT[p.i][1]*.3*fixCut(),'Rebuilding '+low1(MKT[p.i][0]),()=>{p.burn=0;U.sheet=null})};
 const sellN = () => D.sp2>100?6:D.sp2>90?6:D.sp2>80?5:D.sp2>70?4:3;
 A.sellroll = (x,v) => {v=val(v);const p=S.props[+x],g=Math.round(MKT[p.i][1]*D.sp2/100);p.sd=S.day;if(v<sellN()||(D.sp2>110&&Math.random()>.17))return sheet('say','No buyer today',`You rolled a ${v}. Lower the price or try again tomorrow.`);S.props.splice(+x,1);tx('Sold '+MKT[p.i][0],g);sheet('say','Sold',`You rolled a ${v}. ${usd(g)} is in your bank.`)};
 function saleMorning(o){

@@ -11,7 +11,7 @@ A.supbuy = k => {if(S.apoc||supUsed()>=supCap()||!hasPl()&&/gen|board/.test(k))r
 const SEVN = ['','A small one','A bad one','The worst one anybody has seen'], TALKS = {robot:1,alien:1,villain:1}, NOMONEY = 'Nobody wants money right now. Trade for it in the Survive app.';
 const HATE = ['doesn’t like people','thinks everybody is weak','stopped listening years ago'];
 const startApoc = (k,sev,boss) => {if(S.apoc)return;S.apAt=null;const top=freeV().sort((a,b)=>b[1]-a[1]).slice(0,8);S.apoc={k,sev:sev||Math.min(3,1+(Math.random()<.5?1:0)+(M().start>1&&Math.random()<.5?1:0)+(S.danger>=9?1:0)),d:0,prog:0,side:null,used:0,home:[],team:0,down:{},boss:boss||(k==='villain'?any(top)?.[0]||'Doctor Doom':k==='robot'?'The first robot':k==='alien'?'The one who speaks for them':''),open:Math.random()<.5,hate:any(HATE)};S.night=0;S.runc=null;U.neg=null;newTrade();for(const x of ['hosp','police','fire'])if(Math.random()<.2+.15*S.apoc.sev)S.apoc.down[x]=1;if(S.spouse)S.apoc.home.push(S.spouse);if(!has('apoc')){S.apps.push('apoc');dropId='apoc'}headline(APOC[k][0],APOC[k][1]);mail('Emergency alert','apoc',APOC[k][0],APOC[k][1]+' Get inside. Banks, stores and phones are failing. Money is only paper now.',[['What do I do?','open|apoc']]);NET.doom?.()};
-const apNeed = () => S.apoc.k==='villain'?3:3+S.apoc.sev, apLen = () => [0,7,10,14][S.apoc.sev];
+const apNeed = () => S.apoc.k==='villain'?3:3+S.apoc.sev-(S.apoc.k==='robot'&&madeBots()?1:0), apLen = () => [0,7,10,14][S.apoc.sev];
 /* what still works on your phone */
 const hasPow = () => S.apoc.k!=='robot'||supN('gen')>0&&supN('fuel')>0;
 const APOK = ['apoc','map','me','party','store','fight'], APOK2 = ['connect','astra','team','family','health','inbox','news'];
