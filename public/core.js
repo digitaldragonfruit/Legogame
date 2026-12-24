@@ -49,6 +49,10 @@ const headline = (t,s) => {S.news.unshift([t,s,S.day]);S.news.length=Math.min(S.
 const ready = id => !!(app(id).ok&&app(id).ok(S)&&!has(id));
 const tell = id => {if(ready(id)&&!S.seen[id]){S.seen[id]=1;banner('store','App Store',app(id).n+' is ready to get','store|'+id)}};
 const sheet = (n,...a) => {U.sheet=[n,...a]}, say = (...a) => sheet('say',...a);
+// A sheet you can't walk away from, because it would get you out of something that already happened. Whatever answers it calls met()
+const must = (...a) => {S.must=a;sheet(...a)}, met = () => {S.must=null};
+// Something that takes part of the day. In a party the clock belongs to everybody, so it only moves when you play alone.
+const passT = n => {S.left=Math.max(Math.min(20,S.left),S.left-n);if(NET.on&&!NET.many())NET.call('pass',{secs:n}).catch(()=>{})};
 const need = (b,a) => {if(S.at===b){U.sheet=null;return true}sheet('walk',b,a);return false};
 const pay = (n,t,cb,l) => {if(S.apoc)return sheet('say','Money doesn’t work right now',NOMONEY,'Open Survive','open|apoc');payCb=cb;payL=l||t;sheet('pay',Math.round(n),t)};
 const isStk = c => c.t==='Corp'&&!c.priv;

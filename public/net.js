@@ -45,7 +45,7 @@ function sameDoom(){const d=NET.game.doom;if(!d)return false;
 
 /* Keeps this phone in step with the party. Returns nothing, draws if something changed. */
 const at = () => NET.game.day+(NET.game.night?'n':'d'), clockLeft = () => {const g=NET.game;return Math.max(0,Math.ceil((g.run?g.end-Date.now()-NET.skew:g.left)/1000))};
-const fighting = () => S.ff&&!S.ff.over;
+const fighting = () => S.ff&&!S.ff.over||inCrime();
 function step(){const g=NET.game;if(!NET.on||NET.page||g.stage!=='play')return;if((S.round||0)!==(g.round||0))return dayOne(S);const was=JSON.stringify([S.day,S.night,S.votes,S.apoc?.wid,S.news[0],S.inbox[0]?.id,S.mode,g.players,g.run,NET.waiting,S.won,U.sheet?.[0]]);
  const r=g.rules;S.mode=r.mode;S.run=g.run;S.two=NET.many()?1:0;
  if(S.dead){S.day=g.day;S.night=g.night}
@@ -99,7 +99,7 @@ if(ONLINE){
 const cast = force => {if(NET.voting)return;NET.voting=1;const was=dn(),k=at();S.votes=1;U.sheet=null;draw();checkIn().then(()=>NET.call('vote',{at:k,force:force?1:0})).then(()=>{if(at()===k&&NET.many())banner('party','You voted to skip the '+was,'Waiting for '+waitNames(),'open|party')}).catch(e=>{S.votes=0;sheet('say','That didn’t work',e.message)}).finally(()=>{NET.voting=0;draw()})};
 const waitNames = () => NET.waiting.filter(i=>i!==NET.me).map(nameOf).join(' and ')||'the others';
 if(ONLINE)Object.assign(A,{
- vote(){if(S.votes&&NET.many())return open2('party');if(fighting())return sheet('say','You’re in a fight','Finish it first.');if(S.apoc&&S.night&&!S.apoc.slept&&!S.jail){U.lock=0;U.app=null;return sheet(S.apoc.hitd&&killN()?'adeath':'anight')}if(S.night&&!S.apoc&&!S.jail&&!hasPlace(S)&&S.rough!==S.day)return sheet('rough');cast()},
+ vote(){if(S.votes&&NET.many())return open2('party');if(fighting())return inCrime()?sheet('say','You’re in the middle of a crime','Finish it first.'):sheet('say','You’re in a fight','Finish it first.');if(S.apoc&&S.night&&!S.apoc.slept&&!S.jail){U.lock=0;U.app=null;return sheet(S.apoc.hitd&&killN()?'adeath':'anight')}if(S.night&&!S.apoc&&!S.jail&&!hasPlace(S)&&S.rough!==S.day)return sheet('rough');cast()},
  skip(){A.vote()},skipday(){if(S.day<NET.game.day){if(S.apoc)S.apoc.slept=1;step();return}cast()},skipall(){cast(1)},
  unvote(){NET.call('unvote').catch(()=>{})},
  clk(){NET.call('run',{on:NET.game.run?0:1}).catch(()=>{})},
