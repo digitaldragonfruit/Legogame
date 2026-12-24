@@ -131,7 +131,7 @@ const PRIV = [
 const STKI = {'City Pizza':['Pizza','Calzones','Delivery'],'Daily Bugle News':['Newspaper','News van','Ads'],'City Coffee':['Coffee','Donuts','Coffee bike'],'Joe’s Garage':['Repairs','Tires','Used cars'],'Toys R Us':['Building sets','Board games','Bikes'],'City Eats':['Burgers','Catering','Breakfast'],'Stark Industries':['Missile defense','Armored drones','Software'],'Jurassic Adventures':['Park tickets','Safari tours','Gift shop'],'Griffin Ranch':['Wheat','Fruit','Meat'],'Crest Properties':['Home sales','Rentals']};
 const STKP = {'City Pizza':4,'Daily Bugle News':1,'City Coffee':4,'Joe’s Garage':1,'Toys R Us':2,'City Eats':2,'Stark Industries':20,'Jurassic Adventures':1,'Griffin Ranch':1,'Crest Properties':1};
 // Which city company you're up against
-const FOE = {weapons:'Stark Industries',food:'City Eats',toys:'Toys R Us',vehicles:'Joe’s Garage',fix:'Joe’s Garage',realtor:'Crest Properties',adv:'Daily Bugle News',chef:'City Eats',land:'Griffin Ranch',garden:'Griffin Ranch',tour:'Jurassic Adventures'};
+const FOE = {weapons:'Stark Industries',food:'City Eats',toys:'Toys R Us',vehicles:'Joe’s Garage',bricks:'Crest Properties',fix:'Joe’s Garage',realtor:'Crest Properties',adv:'Daily Bugle News',chef:'City Eats',land:'Griffin Ranch',garden:'Griffin Ranch',tour:'Jurassic Adventures'};
 
 /* Goals. */
 const GOALS = {

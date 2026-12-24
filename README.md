@@ -32,6 +32,7 @@ Then open http://localhost:8888. Games made this way are gone when you stop it.
 | `public/data*.js`, `trade.js` | Names, prices, jobs, odds and other lists. Start here to change a number |
 | `public/deal.js` | Negotiating, plus the good and bad sides of people you can hire |
 | `public/rent.js` | Renting places, being a landlord and property managers |
+| `public/works.js` | What is special about clothing, building supply, jewelry, robot and space companies |
 | `public/staff.js` | Your boss, hiring workers and hired gunmen |
 | `public/debt.js` | Loans, missed payments, closing a company, bankruptcy, selling an app and going hungry |
 | `lib/game.mjs` | What the server does: parties, the clock, skip votes and shared events |
