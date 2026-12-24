@@ -15,7 +15,7 @@ const swing = up => o => {const n=seeded('realm'+S.day,d6)*5;S.realm={m:(up?n:-n
 
 /* a war pays soldiers and arms companies double */
 const WAR = 'World war', warF = b => S.war&&/Army|Navy|Guard|Force|military|Ministry|Defense/i.test(b||'')?2:1;
-JOBS.push({n:'Soldier',pay:300,rec:1,army:1,x:1,sk:{Athleticism:3},note:'A small chance every day that you don’t come back. A war doubles the pay and the danger',at:['police'],path:[['Corporal',200,6],['Sergeant',300,8],['Captain',800,10],['General',2500,15]]});
+JOBS.push({n:'Soldier',full:1,pay:300,rec:1,army:1,x:1,sk:{Athleticism:3},note:'A small chance every day that you don’t come back. A war doubles the pay and the danger',at:['police'],path:[['Corporal',200,6],['Sergeant',300,8],['Captain',800,10],['General',2500,15]]});
 const ARMYJ = JOBS.length-1;
 function warDay(o){if(!S.job||!JOBS[S.ji]?.army||S.jail)return;if(S.war){tx('War pay',S.pay);o.push(['War pay',S.pay])}const r=Math.random(),k=S.war?2:1;
  if(r<.008*k){const s=orDie('You didn’t come back from the front.');if(s)o.push([s+' You almost died out there.'])}else if(r<.07*k){S.hp=Math.max(12,S.hp-30);o.push(['You were hurt on duty and lost 30 health.'])}}
