@@ -65,7 +65,7 @@ function mornings(){const g=NET.game,from=S.day;let n=0;
  while(S.day<g.day&&!S.dead&&n++<400){
   if(S.apoc&&!S.apoc.slept&&!S.jail){S.night=1;if(!/^(anight|adeath)$/.test(U.sheet?.[0])){U.app=null;U.lock=0;sheet(S.apoc.hitd&&killN()?'adeath':'anight')}return}
   U.sheet=U.app=U.neg=null;S.runc=S.ff=null;if(S.jail)S.job=null,S.ji=-1,S.pay=0;if(S.apoc)S.apoc.slept=S.apoc.slept||1;const pr=S.day+1===g.day;morning();
-  if(S.gene)S.sick=0;if(S.hate&&S.day>=S.hate){S.hate=0;S.love+=35}
+  if(S.gene)S.sick=0;if(S.hate){const back=Math.round(35*(1-hateN()));S.love+=back-(S.hateb||0);S.hateb=back;if(!hateN())S.hate=S.hateb=0}
   if(S.jail&&--S.jail<=0){S.jail=0;S.stars=0;S.hot=0;sheet('say','You’re out','You did your time. Your job didn’t wait for you.')}
   if(S.runc)S.runc=null}
  U.lock=0;if(S.day-from>1&&S.over?.o){S.over.o.unshift([`${pl(S.day-from,'day')} went by while you were away.`])}
@@ -172,7 +172,7 @@ if(ONLINE){V.party = () => {const g=NET.game,now=Date.now()+NET.skew,left=NET.wa
  HELP.party=['Party','Everybody in your party, how they’re doing, and the clock you share.\n\nA day is 6 minutes and a night is 3. Skipping needs a yes from everybody. If you play alone, it happens right away.\n\nTo add somebody, give them the four letter code.']}
 
 /* the pages before a game starts */
-const EXTRAS = [[2,'Extra cash','Start with $350 more.'],[3,'Perfect genes','You never get sick from food.'],[3,'Prepper','Start with 10 days of food.'],[4,'Street smart','Start at Criminalism level 1, and know what the old castle really is.'],[5,'Generous parents','A free place to stay and a job at the bookstore.','','home'],[7,'Rich grandfather','A free place to stay, a job at the ranch, and more food.','','home'],[10,'Celebrity parent','They died, and everybody knows your face.'],[-5,'No one likes you','You get 5 more points. People don’t like you for the first 5 days.']];
+const EXTRAS = [[2,'Extra cash','Start with $350 more.'],[3,'Perfect genes','You never get sick from food.'],[3,'Prepper','Start with 10 days of food.'],[4,'Street smart','Start at Criminalism level 1, and know what the old castle really is.'],[5,'Generous parents','A free place to stay and a job at the bookstore.','','home'],[7,'Rich grandfather','A free place to stay, a job at the ranch, and more food.','','home'],[10,'Celebrity parent','They died, and everybody knows your face.'],[-5,'No one likes you','You get 5 more points. People don’t like you for the first 5 days. It wears off over the next 2.']];
 const ptsLeft = () => NET.game.rules.points-sum(Object.values(D.sk||{}),x=>x)-sum(D.shop||[],i=>EXTRAS[i][0]);
 const errBox = () => NET.err?`<div class="warn red" role="alert">${esc(NET.err)}</div>`:'';
 const top1 = (t,p,back) => `<header class="hd" style="background:#c4160d"><div class="top">${back?`<button class="ib" data-a="${back}" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4 7 12l8 8"/></svg></button>`:'<span style="width:8px"></span>'}<h2>${t}</h2></div><p>${p}</p></header>`;
