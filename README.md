@@ -28,7 +28,7 @@ Then open http://localhost:8888. Games made this way are gone when you stop it.
 | Folder | What it is |
 | --- | --- |
 | `public/` | The phone. Plain HTML, CSS and scripts, with no build step. `index.html` lists the scripts in the order they load |
-| `public/net.js` | Names, parties, rules, saving and staying in step with the other phones |
+| `public/net.js` | Names, parties, rules, learning skills, saving and staying in step with the other phones |
 | `public/data*.js`, `trade.js` | Names, prices, jobs, odds and other lists. Start here to change a number |
 | `public/deal.js` | Negotiating, plus the good and bad sides of people you can hire |
 | `public/rent.js` | Renting places, being a landlord and property managers |
