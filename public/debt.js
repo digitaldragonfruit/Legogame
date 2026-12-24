@@ -68,8 +68,17 @@ const RARM = n => /Class C|without killing/.test(WEAPONS[n]?.[2]||'')&&!WEAPONS[
 const armRows = c => [...(c.arms||[]).map(n=>[n,1]),...S.arms.filter(RARM).map(n=>[n,0])].map(([n,on])=>row(n,'Rents for '+usd(WEAPONS[n][0]*.15)+' a day',on?'<span class="up">Renting</span>':'Keep','rentarm|'+n)).join('');
 A.rentarm = n => {const c=S.co;if(c?.t!=='Rental'||!WEAPONS[n])return;c.arms??=[];if(c.arms.includes(n)){c.arms=c.arms.filter(x=>x!==n);if(!S.arms.includes(n))S.arms.push(n)}else if(S.arms.includes(n)&&RARM(n)){S.arms=S.arms.filter(x=>x!==n);dropArm();c.arms.push(n);c.live=1}};
 
+/* leftovers go bad when the mode has a keep. Food is stored as [days of food, day you got it], and day 0 means it never goes bad */
+const foodLots = () => {if(!M().keep)return S.lots=null;const l=S.lots??=perk('prep')?[[Math.min(10,S.food),0]]:[];let x=Math.max(0,S.food)-sum(l,a=>a[0]);if(x>0)l.push([x,S.day]);
+ while(x<0&&l.length){const a=l.find(a=>a[1])||l[0],n=Math.min(a[0],-x);a[0]-=n;x+=n;if(!a[0])l.splice(l.indexOf(a),1)}return l};
+const isOld = (a,day) => a[1]&&day>a[1]+M().keep;
+// You eat the oldest food first, so tonight's meal comes out of what would go bad
+const badTonight = () => S.apoc?0:Math.max(0,sum((foodLots()||[]).filter(a=>isOld(a,S.day+1)),a=>a[0])-1);
+function spoilMorning(o){const l=foodLots();if(!l)return;const n=sum(l.filter(a=>isOld(a,S.day)),a=>a[0]);if(!n)return;S.lots=l.filter(a=>!isOld(a,S.day));S.food-=n;o.push([`${foodD(n)} of food went bad.`])}
+const foodD = n => n===.5?'Half a day':pl(n,'day');
+
 /* going hungry */
-function hungerMorning(o){if(S.food>0||S.jail||NET.on&&S.day<NET.game.day){S.hung=0;return}S.hung=(S.hung||0)+1;
+function hungerMorning(o,ate){if(ate||S.jail||NET.on&&S.day<NET.game.day){S.hung=0;return}S.hung=(S.hung||0)+1;
  if(S.hung===2&&!S.gene){S.sick=1;o.push(['Two days without food made you sick. Eat something and get pills at the hospital.'])}
  if(S.hung===3)o.push(['You haven’t eaten in 3 days. You won’t last another one.']);
  if(S.hung>=4){S.hung=0;if(/hard|nightmare/.test(S.mode))return die('You went four days without food.');S.hp=Math.min(S.hp,20);S.food=1;tx('Ambulance and hospital',-2000);o.push(['You passed out from hunger and woke up in the hospital',-2000])}}
