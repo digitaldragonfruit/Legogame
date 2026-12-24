@@ -23,7 +23,7 @@ function warDay(o){if(!S.job||!JOBS[S.ji]?.army||S.jail)return;if(S.war){tx('War
 /* the end of everything */
 const endGame = why => {S.ended={why,d:S.day};U.sheet=U.app=null;S.ff=null};
 const endView = () => {const l=[{n:S.name+' (you)',w:worth(),out:S.dead},...(NET.many?.()?them().map(p=>{const s=NET.status[p.id]?.score;return {n:p.name,w:s?.worth||0,out:/Dead/.test(s?.job||'')}}):S.race.map(r=>({n:r.n,w:r.w})))].filter(x=>!x.out).sort((a,b)=>b.w-a.w);
- return `<div class="full jail"><div><h2 style="font-size:29px">The game is over</h2><p style="margin:8px 0 12px">${esc(S.ended.why)}</p>${l.length?`<p><b>${esc(l[0].n)} wins.</b> Of everybody who lived, they’re worth the most.</p>${l.map(x=>kv(esc(x.n),short(x.w))).join('')}`:'<p>Nobody lived, so nobody wins.</p>'}${btn('Keep playing anyway','endon','yl')}${btn(NET.on?'Leave this game':'Start over',NET.on?'nleave':'reset','w')}</div></div>`};
+ return `<div class="full jail"><div><h2 style="font-size:29px">The game is over</h2><p style="margin:8px 0 12px">${esc(S.ended.why)}</p>${l.length?`<p><b>${esc(l[0].n)} wins.</b> Of everybody who lived, they’re worth the most.</p>${l.map(x=>kv(esc(x.n),short(x.w))).join('')}`:'<p>Nobody lived, so nobody wins.</p>'}${btn('Keep playing anyway','endon','yl')}${NET.on?againBtn():''}${btn(NET.on?'Leave this game':'Start over',NET.on?'nleave':'reset','w')}</div></div>`};
 A.endon = () => {S.ended=null};
 
 /* more events. Order matters: only ever add to the end */

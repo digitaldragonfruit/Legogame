@@ -9,7 +9,7 @@ const uid = () => (Math.random().toString(36)+'00000000').slice(2,10)+Date.now()
 Object.assign(NET,{me:null,people:[],game:null,status:{},waiting:[],skew:0,busy:0,bad:0,err:'',outNews:[],saved:'',applying:0,
  device:keep.get('device')||uid(),
  async call(op,args={},pre){
-  const body={op,...(NET.me?{id:NET.me}:{}),...(NET.game&&op!=='join'&&op!=='newGame'?{code:NET.game.code}:{}),device:NET.device,...args};let r,d;
+  const body={op,...(NET.me?{id:NET.me}:{}),...(NET.game&&op!=='join'&&op!=='newGame'?{code:NET.game.code,round:NET.game.round||0}:{}),device:NET.device,...args};let r,d;
   try{r=await fetch('/api',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});d=await r.json()}catch{NET.bad++;throw new Error('Can’t reach the city. Check your internet.')}
   NET.bad=0;if(!r.ok)throw Object.assign(new Error(d.error||'Something broke. Try again.'),{told:1});
   if(d.people)NET.people=d.people;
@@ -46,7 +46,7 @@ function sameDoom(){const d=NET.game.doom;if(!d)return false;
 /* Keeps this phone in step with the party. Returns nothing, draws if something changed. */
 const at = () => NET.game.day+(NET.game.night?'n':'d'), clockLeft = () => {const g=NET.game;return Math.max(0,Math.ceil((g.run?g.end-Date.now()-NET.skew:g.left)/1000))};
 const fighting = () => S.ff&&!S.ff.over;
-function step(){const g=NET.game;if(!NET.on||NET.page||g.stage!=='play')return;const was=JSON.stringify([S.day,S.night,S.votes,S.apoc?.wid,S.news[0],S.inbox[0]?.id,S.mode,g.players,g.run,NET.waiting,S.won,U.sheet?.[0]]);
+function step(){const g=NET.game;if(!NET.on||NET.page||g.stage!=='play')return;if((S.round||0)!==(g.round||0))return dayOne(S);const was=JSON.stringify([S.day,S.night,S.votes,S.apoc?.wid,S.news[0],S.inbox[0]?.id,S.mode,g.players,g.run,NET.waiting,S.won,U.sheet?.[0]]);
  const r=g.rules;S.mode=r.mode;S.run=g.run;S.two=NET.many()?1:0;
  if(S.dead){S.day=g.day;S.night=g.night}
  else if(S.day<g.day&&!fighting())mornings();
@@ -92,7 +92,7 @@ if(ONLINE){
  setInterval(()=>{if(document.hidden||!NET.game||NET.page==='moved')return;if(NET.on){S.left=clockLeft();if(!S.left&&NET.game.run&&S.bell!==at()){S.bell=at();if(NET.game.night){banner('news','The sun is coming up',NET.many()?'Tap to vote for the next day':'Tap to start the next day','vote');redraw()}else lastPush=0}tick0()}
   const wait=NET.bad?Math.min(20000,3000*NET.bad):NET.page==='lobby'||NET.many()?(dirty?2500:4000):dirty?3000:15000;if(Date.now()-lastPush>wait)checkIn()},1000);
  document.addEventListener('click',()=>{dirty=1});document.addEventListener('change',()=>{dirty=1});
- const leaving=()=>{if(!NET.on||!NET.game)return;const p=packed();if(noClock(p)===NET.saved)return;const save={...p,t:Date.now()+NET.skew};keep.set('backup',{id:NET.me,code:NET.game.code,...save});const b=JSON.stringify({op:'sync',id:NET.me,code:NET.game.code,device:NET.device,score:score(),save});if(b.length<60000)fetch('/api',{method:'POST',headers:{'content-type':'application/json'},body:b,keepalive:true}).catch(()=>{})};
+ const leaving=()=>{if(!NET.on||!NET.game)return;const p=packed();if(noClock(p)===NET.saved)return;const save={...p,t:Date.now()+NET.skew};keep.set('backup',{id:NET.me,code:NET.game.code,...save});const b=JSON.stringify({op:'sync',id:NET.me,code:NET.game.code,round:NET.game.round||0,device:NET.device,score:score(),save});if(b.length<60000)fetch('/api',{method:'POST',headers:{'content-type':'application/json'},body:b,keepalive:true}).catch(()=>{})};
  addEventListener('pagehide',leaving);document.addEventListener('visibilitychange',()=>{if(document.hidden)leaving();else if(NET.game){lastPush=0;dirty=1}})}
 
 /* things you tap in the game that belong to the whole party */
@@ -118,6 +118,7 @@ if(ONLINE)Object.assign(A,{
  nnew(){go(async()=>{await NET.call('newGame',{rules:keep.get('rules')||{}});NET.page='lobby'})},njoin(){go(async()=>{await NET.call('join',{code:D.jc});D.jc='';await NET.call('open');await enterGame()})},
  nstart(){go(async()=>{keep.set('rules',NET.game.rules);await NET.call('start');await enterGame()})},
  nleave(){go(async()=>{const c=NET.game;await NET.call('leave');NET.on=0;NET.game=null;NET.page='home';U.sheet=null;keep.set('backup',null)})},
+ nagain(){if(NET.many()&&!D.rs)D.rs=1;else A.nrestart()},nrestart(){U.sheet=null;go(()=>NET.call('restart'))},
  nkick(who){go(async()=>{await NET.call('kick',{who});dirty=1;lastPush=0;U.sheet=null})},
  nhere(){go(()=>choose(NET.me))},
  // your new life
@@ -126,7 +127,11 @@ if(ONLINE)Object.assign(A,{
 
 /* sheets */
 SH.rough = () => `<h2>You have nowhere to sleep</h2><p>Put your minifigure somewhere nobody will look, then roll.</p><div class="odds"><div><b>3 in 6</b>Nobody sees you</div><div><b>2 in 6</b>You’re thrown out</div><div><b>1 in 6</b>You go to court</div></div>${dice('rough1',3)}`;
-SH.again = () => `<h2>Start over?</h2><p>You can live a new life in the same city, starting today. Everything you have now is gone.</p>${btn('Start a new life','againgo','r')}${btn('Keep playing','close','yl')}`;A.againgo = () => {U.sheet=null;startLife()};
+SH.again = () => `<h2>Start over?</h2><p>You can live a new life in the same city, starting today. Everything you have now is gone.</p>${btn('Start a new life','againgo','r')}${restartBtn()}${btn('Keep playing','close','yl')}`;A.againgo = () => {U.sheet=null;startLife()};
+SH.restart = () => `<h2>Restart this game?</h2><p>The city goes back to day 1 with the same ${NET.many()?'party':'player'} and the same rules. ${NET.many()?'Everybody starts':'You start'} again with the same name and starting picks.</p><p>Money, jobs, companies and everything else from this game are deleted. You can’t undo it.</p>${S.start?'':sm('This game is from before the phone wrote down starting picks, so you’ll check your skill points once.')}${btn('Restart from day 1','nrestart','r')}${btn('Keep playing','close','yl')}`;
+const restartBtn = () => NET.on&&leader()?btn('Restart from day 1','sheet|restart','w'):'';
+// On the screens where a sheet can't open, a party's leader taps twice instead.
+const againBtn = () => leader()?btn(D.rs?'Yes, restart for everybody':'Restart from day 1','nagain',D.rs?'r':'w'):'';
 SH.leave = () => `<h2>Leave the game?</h2><p>${NET.many()?'Your life in this city is deleted. The others keep playing.':'This game and everything in it is deleted.'} You can’t undo it.</p>${btn('Leave and delete','nleave','r')}${btn('Stay','close','yl')}`;
 SH.kick = id => `<h2>Remove ${esc(nameOf(id))}?</h2><p>Their life in this city is deleted. You can’t undo it.</p>${btn('Remove them','nkick|'+id,'r')}${btn('Keep them','close','yl')}`;
 SH.send = () => {const l=them();if(!l.some(p=>p.id===D.st))D.st=l[0]?.id;D.sm??=0;return `<h2>Send money or a message</h2>${l.length>1?l.map(p=>opt(D.st===p.id,'st|'+p.id,esc(p.name))).join(''):`<p>To ${esc(nameOf(D.st))}. You have ${usd(S.bank)} in the bank.</p>`}<label for="sm">How much?</label>${num('sm',50,'snd','Amount to send')}<div id="lv-snd" hidden></div><label for="sw">Say something</label><input id="sw" type="text" maxlength="300" value="${esc(D.sw||'')}" data-d="sw">${btn(NET.sending?'Sending':'Send','sendgo','b',NET.sending)}${sm('To hand over real pieces, just do it at the table.')}`};LIVE.snd = () => '';
@@ -175,7 +180,7 @@ if(ONLINE){V.party = () => {const g=NET.game,now=Date.now()+NET.skew,left=NET.wa
  sec('Your goal',goalView())+
  sec('Play together',card(`${chipCode(g.code)}<p>On another phone, pick a name and type this code.</p>`))+
  sec('Rules',leader()?card(RULES.filter(x=>x[3]).map(x=>ruleBox(x,g.rules)).join('')+sm('You’re the leader, so you can still change these. The rest was set at the start.')):ruleSay(g.rules)+sm(esc(nameOf(g.leader))+' picks the rules.'))+
- sec('',btn('Switch player','nback','w')+btn('Leave the game','sheet|leave','w'))};
+ sec('',btn('Switch player','nback','w')+restartBtn()+btn('Leave the game','sheet|leave','w'))};
  SH.friend = id => {const s=NET.status[id]?.score,own=(s?.land||[]).map(i=>MKT[i]?.[0]).filter(Boolean);return `<h2>${esc(nameOf(id))}</h2>${s?`<p>Playing as ${esc(s.name)}.</p>${kv('Work',esc(s.job||'Out of work'))}${kv('Worth',short(s.worth))}${kv('Buildings',own.length?own.map(esc).join(', '):'None')}`:'<p>They haven’t made their minifigure yet.</p>'}${s?btn('Send money or a message','sendto|'+id,'b')+vsRows(id):''}${leader()?btn('Remove from the party','sheet|kick|'+id,'w'):''}`};
  HELP.party=['Party','Everybody in your party, how they’re doing, and the clock you share.\n\nA day is 6 minutes and a night is 3. Skipping needs a yes from everybody. If you play alone, it happens right away.\n\nTo add somebody, give them the four letter code.']}
 
@@ -193,7 +198,7 @@ const PAGE = {
   sec('Who’s playing',list(g.players.map(p=>row(esc(p.name)+(p.id===NET.me?' (you)':''),p.id===g.leader?'Party leader':'')).join('')))+sec('Bring somebody in',card(`${chipCode(g.code)}<p>On their phone, they pick a name and type this code. You can also do it later.</p>`))+
   (l?sec('Rules',RULES.filter(x=>ruleShown(x[0],g.rules)).map(x=>card(ruleBox(x,g.rules))).join('')):sec('Rules',ruleSay(g.rules)))+
   sec('',(l?btn(g.players.length>1?`Start with ${pl(g.players.length,'player')}`:'Start on my own','nstart','yl',NET.busy):sm('It starts when '+esc(nameOf(g.leader))+' taps start.'))+btn('Leave','nleave','w'))},
- life:()=>{const left=ptsLeft();return top1('Your minifigure','Find a minifigure to be you. This is where their life begins.')+errBox()+sec('',card(`<label for="ln1" style="margin-top:0">Their name</label><input id="ln1" type="text" maxlength="22" autocomplete="off" value="${esc(D.ln1||'')}" data-d="ln1">${D.ava?`<div class="pf" style="margin-top:12px">${face({ph:D.ava},'xl')}</div>`:''}${camBtn('new',D.ava?'Take another picture':'Take their picture')}`))+
+ life:()=>{const left=ptsLeft();return top1('Your minifigure','Find a minifigure to be you. This is where their life begins.')+errBox()+(D.old?`<div class="warn">${D.old===2?'Your game is back on day 1. Your skill points are filled in from the old game. Check them, and pick your skill shop extras again if any are missing.':'Your game is back on day 1. The old game didn’t write down your starting skill points, so pick them again. Next time it will remember.'}</div>`:'')+sec('',card(`<label for="ln1" style="margin-top:0">Their name</label><input id="ln1" type="text" maxlength="22" autocomplete="off" value="${esc(D.ln1||'')}" data-d="ln1">${D.ava?`<div class="pf" style="margin-top:12px">${face({ph:D.ava},'xl')}</div>`:''}${camBtn('new',D.ava?'Take another picture':'Take their picture')}`))+
   `<div class="ptl"><b>${left}</b> skill ${left===1?'point':'points'} left</div>`+
   sec('What are they good at?',sm('Up to 5 points in one skill.')+list(Object.keys(SKILLS).map(k=>`<div class="row"><span class="g"><b>${k}</b></span><span class="stp"><button data-a="nsk|${k}|-1" aria-label="Less ${k}" ${D.sk[k]?'':'disabled'}>−</button><i>${D.sk[k]||0}</i><button data-a="nsk|${k}|1" aria-label="More ${k}" ${left>0&&(D.sk[k]||0)<5?'':'disabled'}>+</button></span></div>`).join('')))+
   sec('Skill shop',card(EXTRAS.map((x,i)=>opt(D.shop.includes(i),'nshop|'+i,x[1],x[2],x[0]>0?pl(x[0],'point'):'+5 points',!D.shop.includes(i)&&x[0]>left)).join('')))+
@@ -209,12 +214,20 @@ async function choose(id){NET.me=id;keep.set('who',id);NET.game=null;NET.on=0;U.
 async function enterGame(save){const g=NET.game;if(g.stage==='lobby'){NET.page='lobby';return}
  const b=keep.get('backup');if(b&&b.id===NET.me&&b.code===g.code&&(!save||b.t>save.t))save=b;
  if(!save?.S?.cos)return startLife();
+ if((save.S.round||0)!==(g.round||0))return dayOne(save.S);
  S=link(Object.assign(fresh(),save.S));U={...save.U,sheet:save.U?.sheet?.[0]==='pay'?null:save.U?.sheet};D=save.D||{};ban=null;if(!has('property'))S.apps.push('property');NET.saved='';dirty=1;NET.page=null;NET.on=1;lastPush=0;desk();step();draw()}
 function startLife(){NET.on=0;NET.page='life';D={sk:{},shop:[],ln1:NET.people.find(p=>p.id===NET.me)?.name||''};U={lock:0};draw()}
+// The party leader restarted the game: the same person begins again on day 1.
+function dayOne(o){const by=leader()?'':nameOf(NET.game.leader);NET.outNews=[];S=link(fresh());startLife();
+ if(o.start){const {name,ava,sk,shop}=o.start;D={ln1:name,ava:o.gen>1?ava:o.ava||ava,sk:{...sk},shop:shop.map(n=>EXTRAS.findIndex(x=>x[1]===n)).filter(i=>i>=0)};live1();banner('party',by?esc(by)+' restarted the game':'You’re back on day 1','Everything starts over','open|party');return draw()}
+ // Games from before starting picks were saved: fill in what can be told from the save, and let them check it.
+ const x=o.extra||{};if(!(o.gen>1)){D.ln1=o.name||D.ln1;D.ava=o.ava||''}
+ D.shop=EXTRAS.map((e,i)=>i).filter(i=>({'Perfect genes':o.gene,Prepper:x.prep,'Extra Hard Worker':x.hard,'Friendly person':x.friend,'Brother or sister':x.sib,'Null Event':x.nul,'Police family':x.cop,'Strange birthmark':x.mark,'Rich grandfather':x.cof,'Celebrity parent':x.star})[EXTRAS[i][1]]);
+ D.sk={...o.skills};D.old=2;if(o.gen>1||Object.values(D.sk).some(v=>v>5)||ptsLeft()<0){D.sk={};D.old=1}if(ptsLeft()<0)D.shop=[];draw()}
 function live1(){const g=NET.game,r=g.rules,has1=n=>D.shop.some(i=>EXTRAS[i][1]===n),name=clean(D.ln1).slice(0,22),sk=D.sk,ava=D.ava||'';NET.on=1;NET.err='';
  S=link(fresh());Object.assign(S,{name,ava,day:g.day,night:g.night,bank:0,cashOut:r.cash+(has1('Extra cash')?350:0),sleep:'',at:'bank',job:null,ji:-1,jl:0,jd:0,pay:0,food:has1('Prepper')?10:2,meals:[],tx:[],lastc:0,day0:1,skills:Object.fromEntries(Object.keys(SKILLS).map(k=>[k,sk[k]||0])),mode:r.mode,goal:r.goal,goalN:r.days,heroes:r.heroes,stark:r.stark,apon:r.ends==='off'?0:1,danger:1,newsN:g.news.at(-1)?.n||0,doomed:g.doom?.over?g.doom.id:0,
   news:[...g.news].slice(-6).reverse().map(n=>[n.t,n.s,n.d]).concat([['Election Day is day '+r.vote,`Campaigns open on day ${Math.max(1,r.vote-10)}. Nobody has signed up yet.`,g.day],['Lights seen in the old castle','It has been empty for years, but neighbors say somebody is in there at night.',g.day]]),inbox:[],nid:9,sale:pick(7,MKT.length).filter(i=>!NET.ownerOf(i)),list:[]});
- S.born=g.day;S.extra=Object.fromEntries(Object.entries({hard:'Extra Hard Worker',friend:'Friendly person',sib:'Brother or sister',nul:'Null Event',cop:'Police family',mark:'Strange birthmark',prep:'Prepper',star:'Celebrity parent',cof:'Rich grandfather'}).filter(([,n])=>has1(n)).map(([k])=>[k,1]));mktNow();
+ S.born=g.day;S.round=g.round||0;S.start={name,ava,sk:{...sk},shop:D.shop.map(i=>EXTRAS[i][1])};S.extra=Object.fromEntries(Object.entries({hard:'Extra Hard Worker',friend:'Friendly person',sib:'Brother or sister',nul:'Null Event',cop:'Police family',mark:'Strange birthmark',prep:'Prepper',star:'Celebrity parent',cof:'Rich grandfather'}).filter(([,n])=>has1(n)).map(([k])=>[k,1]));mktNow();
  if(has1('Perfect genes'))S.gene=1;if(has1('Street smart')){S.crim=1;S.hideout=1}if(has1('Celebrity parent')){S.fame=35;S.apps.push('fame')}if(has1('No one likes you')){S.love=-35;S.hate=g.day+5}
  const jb=n=>hire(JOBS.findIndex(j=>j.n===n));if(has1('Generous parents')){S.sleep='Your parents’ house';S.slp=0;jb('Bookstore clerk')}if(has1('Rich grandfather')){S.sleep='Your grandfather’s ranch';S.slp=0;S.food+=3;jb('Field worker')}
  if(g.prices)for(const k in S.px)if(g.prices.px[k])S.px[k]=[g.prices.px[k]];

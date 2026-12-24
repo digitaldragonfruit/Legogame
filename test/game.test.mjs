@@ -95,6 +95,27 @@ test('the last one out deletes the game, and a new leader takes over before that
   await assert.rejects(play({ op: 'join', id: a, code }, T0), /no game/);
 });
 
+test('a restart goes back to day 1 with the same party and rules, and old saves don’t count', async () => {
+  const { play, ids: [a, b], code, here } = await party();
+  await play({ op: 'rules', id: a, code, rules: { mode: 'hard' } }, T0);
+  for (const id of [a, b]) await play({ op: 'vote', id, code, at: '1d' }, T0 + 1000);
+  await here(T0 + 2000);
+  await assert.rejects(play({ op: 'restart', id: b, code }, T0 + 3000), /leader/);
+  let r = await play({ op: 'restart', id: a, code }, T0 + 3000);
+  assert.deepEqual([r.game.day, r.game.night, r.game.round, r.game.hold, r.game.rules.mode, r.game.players.length], [1, 0, 1, 1, 'hard', 2]);
+  assert.equal((await play({ op: 'restart', id: a, code }, T0 + 3100)).game.round, 1); // the same tap, sent twice
+
+  // A phone that hasn't heard yet can't put its old life, news or votes into the new game.
+  r = await play({ op: 'sync', id: b, code, device: 'd' + b, score: score(), save: { S: { bank: 9 } }, news: [{ t: 'Old', d: 1 }] }, T0 + 3200);
+  assert.deepEqual([r.game.round, r.game.news.length, r.game.run, r.status[b].score], [1, 0, 0, undefined]);
+  assert.equal((await play({ op: 'open', id: b, code, device: 'd' + b }, T0 + 3300)).save, null);
+  assert.deepEqual((await play({ op: 'vote', id: b, code, at: '1d' }, T0 + 3300)).game.votes, {});
+
+  for (const id of [a, b]) await play({ op: 'sync', id, code, round: 1, device: 'd' + id, score: score() }, T0 + 4000);
+  r = await play({ op: 'sync', id: a, code, round: 1, device: 'd' + a, score: score() }, T0 + 5000);
+  assert.deepEqual([r.game.run, r.game.end], [1, T0 + 4000 + 6 * MIN]);
+});
+
 test('works with the real Netlify Blobs client, even when phones write at the same moment', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'blobs-')), server = new BlobsServer({ directory, token: 'x' });
   const { port } = await server.start(), url = `http://localhost:${port}`;
