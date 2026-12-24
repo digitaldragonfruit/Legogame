@@ -46,7 +46,7 @@ function morning(){
  S.danger=Math.max(1,S.danger-.08);if(S.heroes&&S.danger>=8&&!S.seen.war){S.seen.war=1;headline('Villains take over the docks','They have better weapons than the police.');mail('Daily Bugle','news','It’s getting bad out there','If the villains win, the whole city falls. Somebody has to stop them, or join them.')}
  heroMorning(o);if(S.dead)return;raceMorning(o);
  S.list=pick(ri(5,8),JOBS.length).filter(i=>i!==S.ji&&(!JOBS[i].crim||S.hideout));
- eventMorning(ev,o);if(S.dead||S.ended)return;huntMorning(o);if(S.dead)return;shareMorning();
+ eventMorning(ev,o);if(S.dead||S.ended)return;huntMorning(o);if(S.dead)return;courtMorning(o);if(S.dead)return;boardMorning(o);shareMorning();
  S.over={o,net:S.bank-b0};tell('empire');if(S.apSt){const k=S.apSt;S.apSt='';if(!S.jail&&!S.dead){startApoc(k);U.sheet=null;return open2('apoc')}}if(!S.jail&&!S.dead)sheet(S.thn&&S.cat?'thanos':'am')}
 SH.am = () => `<h2>Good morning. It’s ${wday()}, day ${S.day}.</h2><p>${S.over.net?`Your bank went ${S.over.net>0?'up':'down'} ${usd(Math.abs(S.over.net))} overnight.`:'What you made and what you spent came out even.'}</p>${pendBox()}<div style="margin-top:10px">${S.over.o.map(x=>`<div class="row flat"><span class="g">${x[0]}</span><span class="v">${x[1]==null?'':sg(x[1])}</span></div>`).join('')}</div>${S.cos.some(choicesLeft)?btn('Make today’s choices','open|business','b'):''}${btn('Start the day','close','yl')}`;
 const nightfall = () => {S.night=1;S.left=180;S.votes=0;newAlerts();newHal();banner('map','Night has started','3 minutes. Sleep, work or sneak around.','open|map')};

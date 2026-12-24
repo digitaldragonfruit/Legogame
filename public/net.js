@@ -82,7 +82,7 @@ function whoWon(){const g=NET.game;if(!NET.many()||S.goal==='free'||S.won||S.dea
 /* saving and checking in */
 let dirty=1,pushing=null,lastPush=0;
 const packed = () => {const {pay,...u}=U;return {S,U:u,D}}, noClock = x => JSON.stringify(x,(k,v)=>k==='left'?0:v);
-const score = () => ({name:S.name,worth:Math.round(worth()),job:S.jail?'In jail':S.dead?'Dead':S.job||'',jobId:S.job?S.ji:-1,power:stage(),danger:S.danger,serum:S.pubser===2?2:S.pubser===1?1:0,out:S.jail||S.dead||S.ended?1:0,day:S.day,pow:myPow(),grd:homeSafe(),stars:S.stars,crm:S.lcr?.t||'',crd:S.lcr?.d||0,plots:S.plots.filter(p=>p.own).map(p=>p.i),land:S.props.map(p=>p.i)});
+const score = () => ({name:S.name,worth:Math.round(worth()),job:S.jail?'In jail':S.dead?'Dead':S.job||'',jobId:S.job?S.ji:-1,power:stage(),danger:S.danger,serum:S.pubser===2?2:S.pubser===1?1:0,out:S.jail||S.dead||S.ended?1:0,day:S.day,pow:myPow(),grd:homeSafe(),stars:S.stars,crm:S.lcr?.t||'',crd:S.lcr?.d||0,plots:[...S.plots.filter(p=>p.own).map(p=>p.i),...offered('plot')],land:[...S.props.map(p=>p.i),...offered('prop')]});
 function checkIn(){if(pushing)return pushing;if(!NET.game||!NET.me)return Promise.resolve(false);return pushing=(async()=>{const a={},news=NET.outNews.splice(0,12);let mark='';lastPush=Date.now();
  try{if(NET.on){const p=packed();mark=noClock(p);a.score=score();if(mark!==NET.saved){a.save={...p,t:Date.now()+NET.skew};keep.set('backup',{id:NET.me,code:NET.game.code,...a.save})}if(news.length)a.news=news;if(NET.many()&&!S.apoc&&S.day===NET.game.day&&NET.game.prices?.day!==S.day)a.prices={day:S.day,px:Object.fromEntries(Object.entries(S.px).map(([k,v])=>[k,v.at(-1)]))}}
   const d=await NET.call('sync',a);if(d.moved){NET.on=0;NET.page='moved';draw();return false}if(mark)NET.saved=mark;dirty=0;if(NET.page==='lobby'){if(NET.game.stage==='play')await enterGame();redraw()}return true}
@@ -104,7 +104,7 @@ if(ONLINE)Object.assign(A,{
  unvote(){NET.call('unvote').catch(()=>{})},
  clk(){NET.call('run',{on:NET.game.run?0:1}).catch(()=>{})},
  serve(){if(NET.many())return A.vote();const n=S.jail;NET.call('jump',{days:n},()=>{S.day=NET.game.day-1;S.stars=0;S.hot=0;S.jail=0;S.job=null;S.ji=-1;S.pay=0;S.night=0;if(S.apoc)S.apoc.slept=1;const t=freed();morning();U.sheet=null;sheet('say','You’re out',`${pl(n,'day')} gone. Your job didn’t wait for you.${t}`)}).then(draw).catch(e=>{sheet('say','That didn’t work',e.message);draw()})},
- demo(){open2('party')},reset(){if(S.dead)startLife();else sheet('again')},
+ demo(){open2('party')},reset(){if(S.dead)newLife();else sheet('again')},
  rough1(v){v=val(v);S.rough=S.day;if(v>=4){sheet('say','Nobody saw you',`You rolled a ${v}. You slept behind some boxes and left before anyone was up.`,'Next morning','skipday');return}
   if(v>1){S.hp=Math.max(10,S.hp-10);sheet('say','You were thrown out',`You rolled a ${v}. You spent the rest of the night outside and lost 10 health.`,'Next morning','skipday');return}
   startCase({role:'accused',title:'Trespassing',vs:'Lego City Police',ev:[['Caught in the act',3]],jail:2});sheet('say','You were caught',`You rolled a 1. The owner called the police, and you have to go to court.`,'Next morning','skipday')},
@@ -127,7 +127,7 @@ if(ONLINE)Object.assign(A,{
 
 /* sheets */
 SH.rough = () => `<h2>You have nowhere to sleep</h2><p>Put your minifigure somewhere nobody will look, then roll.</p><div class="odds"><div><b>3 in 6</b>Nobody sees you</div><div><b>2 in 6</b>You’re thrown out</div><div><b>1 in 6</b>You go to court</div></div>${dice('rough1',3)}`;
-SH.again = () => `<h2>Start over?</h2><p>You can live a new life in the same city, starting today. Everything you have now is gone.</p>${btn('Start a new life','againgo','r')}${restartBtn()}${btn('Keep playing','close','yl')}`;A.againgo = () => {U.sheet=null;startLife()};
+SH.again = () => `<h2>Start over?</h2><p>You can live a new life in the same city, starting today. Everything you have now is gone.</p>${btn('Start a new life','againgo','r')}${restartBtn()}${btn('Keep playing','close','yl')}`;A.againgo = () => {U.sheet=null;newLife()};
 SH.restart = () => `<h2>Restart this game?</h2><p>The city goes back to day 1 with the same ${NET.many()?'party':'player'} and the same rules. ${NET.many()?'Everybody starts':'You start'} again with the same name and starting picks.</p><p>Money, jobs, companies and everything else from this game are deleted. You can’t undo it.</p>${S.start?'':sm('This game is from before the phone wrote down starting picks, so you’ll check your skill points once.')}${btn('Restart from day 1','nrestart','r')}${btn('Keep playing','close','yl')}`;
 const restartBtn = () => NET.on&&leader()?btn('Restart from day 1','sheet|restart','w'):'';
 // On the screens where a sheet can't open, a party's leader taps twice instead.
@@ -216,6 +216,10 @@ async function enterGame(save){const g=NET.game;if(g.stage==='lobby'){NET.page='
  if(!save?.S?.cos)return startLife();
  if((save.S.round||0)!==(g.round||0))return dayOne(save.S);
  S=link(Object.assign(fresh(),save.S));U={...save.U,sheet:save.U?.sheet?.[0]==='pay'?null:save.U?.sheet};D=save.D||{};ban=null;if(!has('property'))S.apps.push('property');NET.saved='';dirty=1;NET.page=null;NET.on=1;lastPush=0;desk();step();draw()}
+// A new life in the same game: what was still on its way goes out, and things people offered the old you go back to them
+let oldLife=null;
+const newLife = () => {oldLife={S,k:NET.me+NET.game.code};startLife()};
+const settleLife = () => {const o=oldLife;oldLife=null;if(o?.k!==NET.me+NET.game.code)return;S.gotg=o.S.gotg||[];S.outq=o.S.outq||[];(o.S.voff||[]).forEach(giveBack);flushQ()};
 function startLife(){NET.on=0;NET.page='life';D={sk:{},shop:[],ln1:NET.people.find(p=>p.id===NET.me)?.name||''};U={lock:0};draw()}
 // The party leader restarted the game: the same person begins again on day 1.
 function dayOne(o){const by=leader()?'':nameOf(NET.game.leader);NET.outNews=[];S=link(fresh());startLife();
@@ -227,7 +231,7 @@ function dayOne(o){const by=leader()?'':nameOf(NET.game.leader);NET.outNews=[];S
 function live1(){const g=NET.game,r=g.rules,has1=n=>D.shop.some(i=>EXTRAS[i][1]===n),name=clean(D.ln1).slice(0,22),sk=D.sk,ava=D.ava||'';NET.on=1;NET.err='';
  S=link(fresh());Object.assign(S,{name,ava,day:g.day,night:g.night,bank:0,cashOut:r.cash+(has1('Extra cash')?350:0),sleep:'',at:'bank',job:null,ji:-1,jl:0,jd:0,pay:0,food:has1('Prepper')?10:2,meals:[],tx:[],lastc:0,day0:1,skills:Object.fromEntries(Object.keys(SKILLS).map(k=>[k,sk[k]||0])),mode:r.mode,goal:r.goal,goalN:r.days,heroes:r.heroes,stark:r.stark,apon:r.ends==='off'?0:1,danger:1,newsN:g.news.at(-1)?.n||0,doomed:g.doom?.over?g.doom.id:0,
   news:[...g.news].slice(-6).reverse().map(n=>[n.t,n.s,n.d]).concat([['Election Day is day '+r.vote,`Campaigns open on day ${Math.max(1,r.vote-10)}. Nobody has signed up yet.`,g.day],['Lights seen in the old castle','It has been empty for years, but neighbors say somebody is in there at night.',g.day]]),inbox:[],nid:9,sale:pick(7,MKT.length).filter(i=>!NET.ownerOf(i)),list:[]});
- S.born=g.day;S.round=g.round||0;S.start={name,ava,sk:{...sk},shop:D.shop.map(i=>EXTRAS[i][1])};S.extra=Object.fromEntries(Object.entries({hard:'Extra Hard Worker',friend:'Friendly person',sib:'Brother or sister',nul:'Null Event',cop:'Police family',mark:'Strange birthmark',prep:'Prepper',star:'Celebrity parent',cof:'Rich grandfather'}).filter(([,n])=>has1(n)).map(([k])=>[k,1]));mktNow();
+ S.born=g.day;S.round=g.round||0;settleLife();S.start={name,ava,sk:{...sk},shop:D.shop.map(i=>EXTRAS[i][1])};S.extra=Object.fromEntries(Object.entries({hard:'Extra Hard Worker',friend:'Friendly person',sib:'Brother or sister',nul:'Null Event',cop:'Police family',mark:'Strange birthmark',prep:'Prepper',star:'Celebrity parent',cof:'Rich grandfather'}).filter(([,n])=>has1(n)).map(([k])=>[k,1]));mktNow();
  if(has1('Perfect genes'))S.gene=1;if(has1('Street smart')){S.crim=1;S.hideout=1}if(has1('Celebrity parent')){S.fame=35;S.apps.push('fame')}if(has1('No one likes you')){S.love=-35;S.hate=g.day+5}
  const jb=n=>hire(JOBS.findIndex(j=>j.n===n));if(has1('Generous parents')){S.sleep='Your parents’ house';S.slp=0;jb('Bookstore clerk')}if(has1('Rich grandfather')){S.sleep='Your grandfather’s ranch';S.slp=0;S.food+=3;jb('Field worker')}
  if(g.prices)for(const k in S.px)if(g.prices.px[k])S.px[k]=[g.prices.px[k]];
