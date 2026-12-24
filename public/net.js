@@ -149,7 +149,8 @@ const lesN = k => LESSON[k]||(NOPRAC.includes(k)?LIB[k]:1), sessT = k => SESS[k]
 const lesD = k => S.les?.[k]||0, sessLeft = (k,lib) => Math.max(1,Math.ceil(lib?LIB[k]*(1-lesD(k)/lesN(k)):lesN(k)-lesD(k)));
 const HANGAT = Object.keys(BLD).filter(b=>BLD[b].do.some(d=>d[1]==='hang'));
 // Why you can't spend t seconds on a skill right now. In a party the clock can't skip, so the phone waits until the last session is really over
-const noLearn = (k,t) => {const w=NET.many()?Math.ceil(((S.busyT||0)-Date.now())/1000):0;return S.skills[k]>=16?'You can’t get any better than this.':!S.food?'You’re too hungry to learn anything.':w>0?`You’re still busy for ${mmss(w)}.`:S.left<t?`There’s only ${mmss(S.left)} left of the ${dn()}, and this takes ${mins(t)}.`:''};
+const busyFor = () => NET.many()?Math.max(0,Math.ceil(((S.busyT||0)-Date.now())/1000)):0;
+const noLearn = (k,t) => {const w=busyFor();return S.skills[k]>=16?'You can’t get any better than this.':!S.food?'You’re too hungry to learn anything.':w>0?`You’re still busy for ${mmss(w)}.`:S.left<t?`There’s only ${mmss(S.left)} left of the ${dn()}, and this takes ${mins(t)}.`:''};
 const spendT = t => {if(NET.many())S.busyT=Date.now()+t*1000;passT(t)};
 if(ONLINE){
  const lvl0=A.lvl, where = t => NET.many()?`Leave your minifigure there for ${mins(t)}. The clock is shared, so it won’t skip ahead.`:`The clock skips ahead ${mins(t)}.`;
