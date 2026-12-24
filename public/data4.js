@@ -9,7 +9,7 @@ Object.assign(APPS.find(a=>a.id==='health'),{ok:s=>s.hp<100||s.sick,d:'How hurt 
 Object.assign(APPS.find(a=>a.id==='family'),{ok:s=>!!s.spouse});
 Object.assign(HELP,{
 connect:['Connections','People move around the city every day. When your minifigure is where they are, you can talk to them. Each person has their own sense of right and wrong, and you learn it by spending time with them.\n\nTake a picture of any minifigure and use it for a person, so you know who’s who on the table. Photos stay on this phone.'],
-team:['Super Team','A team needs a base, money every day, and people. Some members only do good, some will do anything for the right price. The public watches everything you do.\n\nPay people with low morals to do good work and they will. You can switch them to bad work any day.'],
+team:['Super Team','A team needs a base, money every day, and people. Some members only do good, some will do anything for the right price. The public watches everything you do.\n\nPay people with low morals to do good work and they will. You can switch them to bad work any day.\n\nYou can also put up an ad for regular people with guns. They cost less than heroes, but they can die in a fight.'],
 astra:['Hero','Alerts come in, mostly at night. Move your minifigure there to answer one.\n\nEvery power is great against one kind of power and weak against another. Check before you fight. The strongest powers hurt you every time you use them.'],
 health:['Hospital','A normal person has 100 health and a powered person has 200. Rest heals a little every night. Doctors are faster. At 0 you’re knocked out, and it can kill you.'],
 family:['Family','If you die, you carry on as one of your children. They keep your buildings and half of your money.']});

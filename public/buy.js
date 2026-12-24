@@ -35,7 +35,7 @@ function corpDay(c,o){
  c.cm=0;if(c.qd>0&&--c.qd===0)c.qb=0;if(c.mxd>0&&--c.mxd===0)c.mx=1;
  if(voted(c))return;
  if(c.funds<-3*c.base&&!st)return endCo(c,'The company ran out of money and couldn’t pay its bills, so we’ve shut it down.');
- newCand(c);c.big=[];if(!auto)newChoices(c)}
+ staffDay(c,o);newCand(c);c.big=[];if(!auto)newChoices(c)}
 /* tank it and you're out */
 function voted(c){const v=coVal(c),r=v/Math.max(1,c.v0),st=isStk(c),open=st||c.pub;if(c.out)return 0;if(r>1.4)c.v0=v/1.4;const bad=(c.own<=50&&r<.75&&(open||c.inv.length))||(open&&r<.5);c.badd=bad?(c.badd||0)+1:0;if(c.badd>1&&!c.minor){headline(c.n+' fires its CEO','It lost '+Math.round((1-r)*100)+'% of its value.');mail(c.n,'business','We voted you out',`${c.n} is worth ${Math.round((1-r)*100)}% less than when you took over. ${c.own>50?'Even owning more than half couldn’t save you this time. ':''}You keep your ${c.own}% and your share of the profit.`);if(st){S.cos=S.cos.filter(x=>x!==c);return 1}c.out=1;c.big=[];c.small=[];return 1}
  if(c.own<=50&&(open||c.inv.length)&&r<.85&&!c.warned){c.warned=1;mail(c.n,'business','The owners are worried',`${c.n} has lost ${Math.round((1-r)*100)}% of its value since you took over. At 25%, they vote you out.`,[['Open the company','co|'+c.id]])}else if(r>.95)c.warned=0;return 0}

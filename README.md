@@ -30,6 +30,9 @@ Then open http://localhost:8888. Games made this way are gone when you stop it.
 | `public/` | The phone. Plain HTML, CSS and scripts, with no build step. `index.html` lists the scripts in the order they load |
 | `public/net.js` | Names, parties, rules, saving and staying in step with the other phones |
 | `public/data*.js`, `trade.js` | Names, prices, jobs, odds and other lists. Start here to change a number |
+| `public/deal.js` | Negotiating, plus the good and bad sides of people you can hire |
+| `public/rent.js` | Renting places, being a landlord and property managers |
+| `public/staff.js` | Your boss, hiring workers and hired gunmen |
 | `lib/game.mjs` | What the server does: parties, the clock, skip votes and shared events |
 | `netlify/functions/api.mjs` | Connects the server to Netlify and its storage |
 | `dev/` | A small server for trying it on your computer |

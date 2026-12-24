@@ -6,7 +6,7 @@ const kName = c => c.t==='Corp'?c.kind:c.t==='Manufacturing'?(c.k==='other'?c.de
 const okServ = k => {const v=SERV[k];if(v.team)return (S.team?.m.length||0)>0;if(v.any)return Object.values(S.skills).some(x=>x>=v.any);if(v.or)return Object.entries(v.or).some(([s,n])=>S.skills[s]>=n);return Object.entries(v.sk||{}).every(([s,n])=>S.skills[s]>=n)};
 const needServ = v => v.team?'A super team with somebody in it':v.any?'Any skill at level '+v.any:v.or?Object.entries(v.or).map(x=>x.join(' ')).join(' or '):Object.entries(v.sk).map(x=>x.join(' ')).join(', ')||'No skill needed';
 const avgSk = c => c.team.length?sum(c.team,w=>w.sk)/c.team.length:0;
-const workOf = w => (.6+.1*w.sk)*cl(.55+w.mood/130,.55,1.15);
+const workOf = w => wF(w)*(.6+.1*w.sk)*cl(.55+w.mood/130,.55,1.15);
 const teamWork = c => (c.k==='hero'?Math.min(sum(c.team,workOf)*1.6,heroCap()/.9):sum(c.team,workOf))*cl(1+(c.cm||0)/Math.max(1,c.team.length)*(Math.abs(c.cm)>1?1:1.6),.4,1.6)*(1+.6*(c.up||0));
 const mates = c => c.grp?S.cos.filter(x=>x!==c&&x.grp===c.grp):[], partner = c => {const m=mates(c);return m.find(x=>x.t==='Software')||m[0]};
 const joinQ = c => {const n=mates(c).length;return n?Math.min(.11,.05+.02*n):0};
@@ -14,7 +14,7 @@ const teamQ = c => .82+.045*avgSk(c)+(c.qb||0)+joinQ(c)+(c.t==='Service'&&okServ
 const lvls = p => sum(Object.values(p.lv||{}),x=>x);
 const fairOf = p => p.F*(1+.06*lvls(p));
 const prodQ = (c,p) => teamQ(c)+(p.own?-.1+sum(Object.entries(p.lv),([b,n])=>n*(c.want?.includes(b)?.13:.065))+(p.base||0):0)-(p.copied?.12:0);
-const wage = c => sum(c.team,w=>w.pay)*(c.t==='Service'?1+(c.up||0)*.6:1)+(c.mgr?600:0)+(c.prods||[]).filter(p=>p.pm).length*450;
+const wage = c => sum(c.team,w=>w.pay)*(c.t==='Service'?1+(c.up||0)*.6:1)+(c.mgr?600:0)+(c.hm?HMPAY:0)+(c.prods||[]).filter(p=>p.pm).length*450;
 const avgProfit = c => c.hist.length?sum(c.hist.slice(-7),x=>x)/Math.min(7,c.hist.length):0;
 const coVal = (c=S.co) => {if(!c)return 0;if(c.t==='Corp')return c.priv?c.val:S.px[c.k].at(-1)*STK.find(s=>s[0]===c.k)[2];
  if(c.t==='Investing')return Math.max(5000,20*Math.max(0,avgProfit(c))+Math.max(0,c.funds-(c.iv.owe||0)));
@@ -22,7 +22,6 @@ const coVal = (c=S.co) => {if(!c)return 0;if(c.t==='Corp')return c.priv?c.val:S.
  return Math.max(10000,Math.round((20*Math.max(300,avgProfit(c))+Math.max(0,c.funds)+sum((c.prods||[]).filter(p=>p.own),p=>5000*(1+lvls(p)))+(c.suit?.3*suitSpent(c.suit):0))/1000)*1000)};
 const rentItems = c => [...S.veh.map((v,i)=>({kind:'veh',i,on:v.rent===c.id,n:VEH[v.i][0],cost:VEH[v.i][1],r:.1,ch:.5,lose:.05})),...S.pets.map((p,i)=>({kind:'pets',i,on:p.rent===c.id,n:PETS[p.i][0],cost:PETS[p.i][1],r:.1,ch:.333,lose:.022}))].filter(x=>x.on);
 const newWorker = c => {const top=3+Math.floor((c.pop[0]||0)/14),sk=cl(ri(1,top),1,10),b=c.t==='Service'?kd(c).pay:c.t==='Software'?190:c.t==='Corp'?c.pay0:300;return {n:any(PEOPLE.filter(n=>!c.team.some(w=>w.n===n)&&!(c.cand||[]).some(w=>w.n===n)).concat(c.team.length>18?['New hire']:[])),sk,mood:60,pay:round5(b*(.7+.12*sk))}};
-const newCand = c => {c.cand=[];for(let i=0;i<3;i++)c.cand.push(newWorker(c))};
 const newRival = (c,big) => {const fo=FOE[c.k];if(!big&&fo&&!c.riv.some(r=>r.n===fo)&&!isCEO(fo)&&c.t!=='Corp'&&!(fo==='Stark Industries'&&S.stark==='after')){const st=fo==='Stark Industries',r={n:fo,who:'solid',city:1,big:0,s:st?1.35:1.05,st:st?999:40,pr:st?.92:rnd(.92,1.05),q:st?1.12:1.03,war:0};c.riv.push(r);return r}const n=RNAMES.filter(x=>!c.dead.includes(x)&&!c.riv.some(r=>r.n===x));if(!n.length)return null;const r={n:big?any(['Lex Industries','Hammer Global','Mega Block Corp.'].filter(x=>!c.riv.some(r=>r.n===x))):any(n),who:big?'solid':any(Object.keys(WHO)),big:big?1:0,s:big?2.4:rnd(.5,1.05),st:big?60:ri(3,7),pr:big?.66:rnd(.85,1.12),q:rnd(.92,1.08),war:big?1:0};if(!r.n)return null;c.riv.push(r);return r};
 /* Three kinds of customers look at price, quality and fame differently. */
 const pf = r => cl(2-1.02*r,.02,1.5);
@@ -64,7 +63,7 @@ function coDay(c,o){
  if(c.funds<-6000-.5*Math.max(0,avgProfit(c)))return endCo(c,'The company ran out of money and couldn’t pay its bills, so we’ve shut it down.');
  if(c.own<=50&&!c.out&&!c.board&&avgProfit(c)<0&&Math.random()<.35){c.board=1;mail(c.inv[0]?.n||'The owners','business','We need to talk about '+c.n,'I put real money into this company and the numbers aren’t good. Come to a meeting at Dunder Mifflin.',[['See Owners','co|'+c.id+'|owners']])}
  if(c.ceo){c.pop[0]=Math.min(100,c.pop[0]+.6);(c.team||[]).forEach(w=>w.mood=Math.max(60,w.mood));c.quiet=0}else if(c.mgr){c.pop[0]=Math.min(100,c.pop[0]+.15);c.team.forEach(w=>w.mood=Math.min(100,w.mood+.5))}
- newCand(c);newChoices(c)}
+ staffDay(c,o);newCand(c);newChoices(c)}
 function fade(c){const m=M(),sv=c.t==='Service';let g=[0,0,0];for(const a of c.ads){const x=ALLADS[a];g[x[3]||0]+=x[2]}const l=LOCS[c.loc||0];g[0]+=l[2]*.35;
  if(sum(g,x=>x)>=1.9)c.quiet=0;else c.quiet=Math.min(5,c.quiet+(g[0]?0:1));
  for(let a=0;a<3;a++)c.pop[a]=cl((c.pop[a]+g[a]*1.6*45/(45+c.pop[a]))*(1-Math.min(.5,[.02,.03,.05,.09,.14,.2][c.quiet]*m.fade*(sv?1.15:1))),a?0:1,100)}
@@ -110,7 +109,7 @@ function rivalsDay(c,o){
  if(Math.random()<m.giant*.7&&!c.riv.some(x=>x.big)){const x=newRival(c,1);if(x){headline(x.n+' moves in on '+low1(kName(c)),'They can afford to lose money for a very long time.');mail(x.n,'business','Nothing personal','We’re entering your market with much lower prices. We can keep that up longer than you can.',[['See your options','co|'+c.id+'|rivals']])}}
  else if(c.riv.length<m.max+1&&Math.random()<m.riv*(sv?1.2:.8)*(c.rep.profit>0?1.2:.5)){const x=newRival(c);if(x){headline(x.n+' opens for business',c.n+' has company.');o.push([x.n+' is now competing with '+esc(c.n)])}}}
 function softDay(c,o){
- const m=M();fade(c);let W=sum(c.team,w=>w.sk*cl(.55+w.mood/130,.55,1.15))*(1+(c.cm||0)*.3),rev=0;const cost=[['Wages',wage(c)],['Servers and bills',150+sum(c.progs.filter(p=>p.live),p=>100+pSum(p,4)*[1,1.5,2.2][c.reach])],['Ads',sum(c.ads,a=>ALLADS[a][1])]],live=c.progs.filter(p=>p.live);
+ const m=M();fade(c);let W=sum(c.team,w=>w.sk*wF(w)*cl(.55+w.mood/130,.55,1.15))*(1+(c.cm||0)*.3),rev=0;const cost=[['Wages',wage(c)],['Servers and bills',150+sum(c.progs.filter(p=>p.live),p=>100+pSum(p,4)*[1,1.5,2.2][c.reach])],['Ads',sum(c.ads,a=>ALLADS[a][1])]],live=c.progs.filter(p=>p.live);
  const fix=c.fix??30;let fw=W*fix/100;W-=fw;if(live.length)for(const p of live)p.h=cl(p.h-rnd(3,7)*(m.start>1?1.15:1)+fw/live.length*2.2/(1+p.k*.7),5,100);else W+=fw;
  const b=appJob(c);if(b){const t=b.nb||b;t.did+=W;if(t.did>=t.need){if(b.nb)appBuilt(c,b);else{b.done=1;mail(c.n,'business',b.n+' is finished','Roll to see how people like it.',[['Launch it','co|'+c.id+'|make']])}}}
  for(const p of live){p.last=appRev(c,p,m);rev+=p.last}

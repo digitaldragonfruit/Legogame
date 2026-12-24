@@ -108,7 +108,6 @@ if(ONLINE)Object.assign(A,{
  rough1(v){v=val(v);S.rough=S.day;if(v>=4){sheet('say','Nobody saw you',`You rolled a ${v}. You slept behind some boxes and left before anyone was up.`,'Next morning','skipday');return}
   if(v>1){S.hp=Math.max(10,S.hp-10);sheet('say','You were thrown out',`You rolled a ${v}. You spent the rest of the night outside and lost 10 health.`,'Next morning','skipday');return}
   startCase({role:'accused',title:'Trespassing',vs:'Lego City Police',ev:[['Caught in the act',3]],jail:2});sheet('say','You were caught',`You rolled a 1. The owner called the police, and you have to go to court.`,'Next morning','skipday')},
- room(){sheet('room')},roomgo(){S.sleep='Boutique Hotel';S.slp=150;tell('property');sheet('say','Here’s your key','The room is $150 a night. It comes out of your bank each morning, or out of your cash if the bank is empty.')},roomend(){S.sleep='';U.sheet=null},
  sendto(id){D.st=id;D.sm=0;D.sw='';sheet('send')},st(id){D.st=id},
  sendgo(){const n=Math.max(0,Math.floor(+D.sm||0)),say=clean(D.sw);if(!n&&!say)return;if(n>S.bank||n&&S.frozen)return sheet('say','You can’t send that much',S.frozen?'Your account is frozen.':'You have '+usd(S.bank)+' in the bank.');const to=D.st;if(NET.sending)return;NET.sending=1;NET.call('send',{to,amt:n,say,gift:uid()}).then(()=>{if(n)tx('Sent to '+nameOf(to),-n);D.sw='';D.sm=0;dirty=1;sheet('say','Sent',`${esc(nameOf(to))} gets it in a few seconds.`)}).catch(e=>sheet('say','That didn’t send',e.message)).finally(()=>{NET.sending=0;draw()})},
  nrule(k,v){const n=/^\d+$/.test(v)?+v:v;NET.game.rules[k]=n;NET.call('rules',{rules:{[k]:n}}).then(draw).catch(e=>{NET.err=e.message;draw()})},
@@ -124,11 +123,9 @@ if(ONLINE)Object.assign(A,{
  // your new life
  nsk(k,n){const v=(D.sk[k]||0)+ +n;if(v<0||v>5||+n>0&&ptsLeft()<=0)return;D.sk[k]=v},nshop(i){i=+i;const on=D.shop.includes(i);if(!on&&EXTRAS[i][0]>0&&ptsLeft()<EXTRAS[i][0])return;const next=on?D.shop.filter(x=>x!==i):[...D.shop.filter(x=>!(EXTRAS[i][4]&&EXTRAS[x][4]===EXTRAS[i][4])),i],was=D.shop;D.shop=next;if(ptsLeft()<0)D.shop=was},
  nlife(){if(!clean(D.ln1)){NET.err='Give your minifigure a name first.';return}live1()}});
-if(ONLINE)BLD.hotel.do=[['Rent a room','room'],...BLD.hotel.do];
 
 /* sheets */
 SH.rough = () => `<h2>You have nowhere to sleep</h2><p>Put your minifigure somewhere nobody will look, then roll.</p><div class="odds"><div><b>3 in 6</b>Nobody sees you</div><div><b>2 in 6</b>You’re thrown out</div><div><b>1 in 6</b>You go to court</div></div>${dice('rough1',3)}`;
-SH.room = () => S.sleep==='Boutique Hotel'?`<h2>Your room</h2><p>$150 a night. You need somewhere to sleep to have a job.</p>${btn('Keep it','close','yl')}${btn('Move out','roomend','w')}`:`<h2>Rent a room</h2><p>$150 a night, paid each morning. You need somewhere to sleep to get a job.${S.sleep?` You already have a place: ${esc(S.sleep)}.`:''}</p>${btn('Take the room','roomgo','b')}`;
 SH.again = () => `<h2>Start over?</h2><p>You can live a new life in the same city, starting today. Everything you have now is gone.</p>${btn('Start a new life','againgo','r')}${btn('Keep playing','close','yl')}`;A.againgo = () => {U.sheet=null;startLife()};
 SH.leave = () => `<h2>Leave the game?</h2><p>${NET.many()?'Your life in this city is deleted. The others keep playing.':'This game and everything in it is deleted.'} You can’t undo it.</p>${btn('Leave and delete','nleave','r')}${btn('Stay','close','yl')}`;
 SH.kick = id => `<h2>Remove ${esc(nameOf(id))}?</h2><p>Their life in this city is deleted. You can’t undo it.</p>${btn('Remove them','nkick|'+id,'r')}${btn('Keep them','close','yl')}`;
@@ -136,7 +133,7 @@ SH.send = () => {const l=them();if(!l.some(p=>p.id===D.st))D.st=l[0]?.id;D.sm??=
 
 /* learning takes the days it says, and you can only learn so much in a day */
 const LESSON = {Hardworking:3,Debate:2,Intelligence:3,Pet:2,Cooking:2,Medical:2,Farming:2,Flying:2};
-if(ONLINE){SH.train = k => {const c=k==='Fighting'||k==='Aiming'?200:0,n=LESSON[k]||1,d=S.les?.[k]||0,lim=k==='Athleticism'?2:1,used=S.lsd===S.day?S.lsn:0,no=S.skills[k]>=16?'You can’t get any better than this.':!S.food?'You’re too hungry to learn anything today.':used>=lim||used&&k!=='Athleticism'?'You already learned something today. Come back tomorrow.':'';
+if(ONLINE){SH.train = k => {const c=trainFee(k),n=LESSON[k]||1,d=S.les?.[k]||0,lim=(k==='Athleticism'?2:1)+(offToday()?1:0),used=S.lsd===S.day?S.lsn:0,no=S.skills[k]>=16?'You can’t get any better than this.':!S.food?'You’re too hungry to learn anything today.':used>=lim||used&&k!=='Athleticism'&&!offToday()?'You already learned something today. Come back tomorrow.':'';
   return `<h2>Work on ${k}</h2><p>You’re at level ${S.skills[k]}. ${HOW[k]}.</p>${n>1?kv('Days done',d+' of '+n):''}${no?`<p class="warn in">${no}</p>`:btn((n>1&&d+1<n?'I did it today':'I did it. Add a level')+(c?', '+usd(c):''),'lvl|'+k+'|'+c,'g')}`};
  const lvl0=A.lvl;A.lvl = (k,c) => {const n=LESSON[k]||1,f=()=>{S.lsn=S.lsd===S.day?S.lsn+1:1;S.lsd=S.day;S.les??={};S.les[k]=(S.les[k]||0)+1;if(S.les[k]<n){U.sheet=null;return banner('me',`${k}: ${S.les[k]} of ${n} days`,'Keep going tomorrow','open|me')}S.les[k]=0;lvl0(k,0)};+c?pay(+c,k+' training',f):f()}}
 
@@ -204,7 +201,7 @@ async function choose(id){NET.me=id;keep.set('who',id);NET.game=null;NET.on=0;U.
 async function enterGame(save){const g=NET.game;if(g.stage==='lobby'){NET.page='lobby';return}
  const b=keep.get('backup');if(b&&b.id===NET.me&&b.code===g.code&&(!save||b.t>save.t))save=b;
  if(!save?.S?.cos)return startLife();
- S=link(Object.assign(fresh(),save.S));U={...save.U,sheet:save.U?.sheet?.[0]==='pay'?null:save.U?.sheet};D=save.D||{};ban=null;NET.saved='';dirty=1;NET.page=null;NET.on=1;lastPush=0;desk();step();draw()}
+ S=link(Object.assign(fresh(),save.S));U={...save.U,sheet:save.U?.sheet?.[0]==='pay'?null:save.U?.sheet};D=save.D||{};ban=null;if(!has('property'))S.apps.push('property');NET.saved='';dirty=1;NET.page=null;NET.on=1;lastPush=0;desk();step();draw()}
 function startLife(){NET.on=0;NET.page='life';D={sk:{},shop:[],ln1:NET.people.find(p=>p.id===NET.me)?.name||''};U={lock:0};draw()}
 function live1(){const g=NET.game,r=g.rules,has1=n=>D.shop.some(i=>EXTRAS[i][1]===n),name=clean(D.ln1).slice(0,22),sk=D.sk,ava=D.ava||'';NET.on=1;NET.err='';
  S=link(fresh());Object.assign(S,{name,ava,day:g.day,night:g.night,bank:0,cashOut:r.cash+(has1('Extra cash')?350:0),sleep:'',at:'bank',job:null,ji:-1,jl:0,jd:0,pay:0,food:has1('Prepper')?10:2,meals:[],tx:[],lastc:0,day0:1,skills:Object.fromEntries(Object.keys(SKILLS).map(k=>[k,sk[k]||0])),mode:r.mode,goal:r.goal,goalN:r.days,heroes:r.heroes,stark:r.stark,apon:r.ends==='off'?0:1,danger:1,newsN:g.news.at(-1)?.n||0,doomed:g.doom?.over?g.doom.id:0,
@@ -215,7 +212,7 @@ function live1(){const g=NET.game,r=g.rules,has1=n=>D.shop.some(i=>EXTRAS[i][1]=
  U={lock:0};D={};ban=null;S.people=[];for(let i=0;i<6;i++)newPerson();newTips();S.race=newRace();S.race.forEach(r=>{r.w=Math.round(rnd(2000,7000))});
  // At least two of today's openings are ones you could get
  const can=JOBS.map((_,i)=>i).filter(i=>!JOBS[i].crim&&!Object.entries(JOBS[i].sk||{}).some(([k,v])=>S.skills[k]<v)&&!JOBS[i].car&&i!==S.ji);S.list=[...new Set([...pick(Math.min(3,can.length),can.length).map(x=>can[x]),...pick(4,JOBS.length).filter(i=>!JOBS[i].crim&&i!==S.ji)])];
- const m=mail('Lego City','inbox','Welcome to the city',`You have ${usd(cash())} in cash. Take it from the bank tray and put it in front of you.\n\n${S.sleep?`You’re staying at ${S.sleep.replace('Your','your')}, for free.`:'You need somewhere to sleep before anybody will hire you. The Boutique Hotel has rooms for $150 a night.'}\n\n${S.job?`You start work as a ${low1(S.job)} today.`:'Then open Jobs and find work.'} The rest is up to you.`,[S.sleep?['Open Jobs','open|jobs']:['Go to the hotel','at|hotel|room']]);
+ const m=mail('Lego City','inbox','Welcome to the city',`You have ${usd(cash())} in cash. Take it from the bank tray and put it in front of you.\n\n${S.sleep?`You’re staying at ${S.sleep.replace('Your','your')}, for free.`:'You need somewhere to sleep before anybody will hire you. The Boutique Hotel has rooms from $100 a night, and the Property app has homes to rent.'}\n\n${S.job?`You start work as a ${low1(S.job)} today.`:'Then open Jobs and find work.'} The rest is up to you.`,S.sleep?[['Open Jobs','open|jobs']]:[['Go to the hotel','at|hotel|room'],['Find a place to rent','open|property|rent']]);
  NET.saved='';NET.page=null;dirty=1;lastPush=0;keep.set('backup',null);desk();if(r.heroes&&r.power==='random')givePow(rollPow(),'You were born different');else{open2('inbox');U.msg=m.id;m.r=1}ban=null;step();draw();checkIn()}
 function desk(){$('desk').innerHTML=`<h1>Lego City</h1><p>${NET.game?`Party code ${NET.game.code}`:'Open this page on your phone.'}</p><p class="fine">Your phone is a helper. The game happens on the table.</p>`}
 document.addEventListener('lego-photo',e=>{if(NET.page==='life'){D.ava=e.detail;draw()}});
