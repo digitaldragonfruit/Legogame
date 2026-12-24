@@ -129,3 +129,16 @@ test('works with the real Netlify Blobs client, even when phones write at the sa
     for (const id of ids) await play({ op: 'leave', id, code }, T0);
   } finally { await server.stop(); await rm(directory, { recursive: true, force: true }); }
 });
+
+test('taking your time moves the clock when you play alone, never all the way and never in a party', async () => {
+  const solo = await party(memoryStore(), ['Ann']), id = solo.ids[0], code = solo.code;
+  const left = async (secs, t) => { const { game: g } = await solo.play({ op: 'pass', id, code, secs }, t); return (g.end - t) / 1000; };
+  const before = ((await solo.look(T0 + 1000)).game.end - T0 - 1000) / 1000;
+  assert.equal(await left(120, T0 + 1000), before - 120);
+  assert.equal(await left(180, T0 + 1000), before - 300);
+  assert.equal(await left(180, T0 + 1000), 20);
+  assert.equal(await left(180, T0 + 11_000), 10);
+  assert.equal(await left(-60, T0 + 11_000), 10);
+  const two = await party(), end = (await two.look(T0 + 1000)).game.end;
+  assert.equal((await two.play({ op: 'pass', id: two.ids[0], code: two.code, secs: 120 }, T0 + 1000)).game.end, end);
+});

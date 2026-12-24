@@ -45,7 +45,7 @@ function sameDoom(){const d=NET.game.doom;if(!d)return false;
 
 /* Keeps this phone in step with the party. Returns nothing, draws if something changed. */
 const at = () => NET.game.day+(NET.game.night?'n':'d'), clockLeft = () => {const g=NET.game;return Math.max(0,Math.ceil((g.run?g.end-Date.now()-NET.skew:g.left)/1000))};
-const fighting = () => S.ff&&!S.ff.over;
+const fighting = () => S.ff&&!S.ff.over||inCrime();
 function step(){const g=NET.game;if(!NET.on||NET.page||g.stage!=='play')return;if((S.round||0)!==(g.round||0))return dayOne(S);const was=JSON.stringify([S.day,S.night,S.votes,S.apoc?.wid,S.news[0],S.inbox[0]?.id,S.mode,g.players,g.run,NET.waiting,S.won,U.sheet?.[0]]);
  const r=g.rules;S.mode=r.mode;S.run=g.run;S.two=NET.many()?1:0;
  if(S.dead){S.day=g.day;S.night=g.night}
@@ -61,7 +61,7 @@ const typing = () => {const e=document.activeElement;return !!e&&/^(INPUT|SELECT
 let owed=0;const redraw = () => {if(typing())owed=1;else{owed=0;draw()}};
 document.addEventListener('focusout',()=>setTimeout(()=>{if(owed)redraw()},250));
 
-function mornings(){const g=NET.game,from=S.day;let n=0;
+function mornings(){const g=NET.game,from=NET.from=S.day;let n=0;
  while(S.day<g.day&&!S.dead&&n++<400){
   if(S.apoc&&!S.apoc.slept&&!S.jail){S.night=1;if(!/^(anight|adeath)$/.test(U.sheet?.[0])){U.app=null;U.lock=0;sheet(S.apoc.hitd&&killN()?'adeath':'anight')}return}
   U.sheet=U.app=U.neg=null;S.runc=S.ff=null;if(S.jail)S.job=null,S.ji=-1,S.pay=0;if(S.apoc)S.apoc.slept=S.apoc.slept||1;const pr=S.day+1===g.day;morning();
@@ -99,7 +99,7 @@ if(ONLINE){
 const cast = force => {if(NET.voting)return;NET.voting=1;const was=dn(),k=at();S.votes=1;U.sheet=null;draw();checkIn().then(()=>NET.call('vote',{at:k,force:force?1:0})).then(()=>{if(at()===k&&NET.many())banner('party','You voted to skip the '+was,'Waiting for '+waitNames(),'open|party')}).catch(e=>{S.votes=0;sheet('say','That didn’t work',e.message)}).finally(()=>{NET.voting=0;draw()})};
 const waitNames = () => NET.waiting.filter(i=>i!==NET.me).map(nameOf).join(' and ')||'the others';
 if(ONLINE)Object.assign(A,{
- vote(){if(S.votes&&NET.many())return open2('party');if(fighting())return sheet('say','You’re in a fight','Finish it first.');if(S.apoc&&S.night&&!S.apoc.slept&&!S.jail){U.lock=0;U.app=null;return sheet(S.apoc.hitd&&killN()?'adeath':'anight')}if(S.night&&!S.apoc&&!S.jail&&!hasPlace(S)&&S.rough!==S.day)return sheet('rough');cast()},
+ vote(){if(S.votes&&NET.many())return open2('party');if(fighting())return inCrime()?sheet('say','You’re in the middle of a crime','Finish it first.'):sheet('say','You’re in a fight','Finish it first.');if(S.apoc&&S.night&&!S.apoc.slept&&!S.jail){U.lock=0;U.app=null;return sheet(S.apoc.hitd&&killN()?'adeath':'anight')}if(S.night&&!S.apoc&&!S.jail&&!hasPlace(S)&&S.rough!==S.day)return sheet('rough');if(forgotWork())return sheet('skipwork');cast()},
  skip(){A.vote()},skipday(){if(S.day<NET.game.day){if(S.apoc)S.apoc.slept=1;step();return}cast()},skipall(){cast(1)},
  unvote(){NET.call('unvote').catch(()=>{})},
  clk(){NET.call('run',{on:NET.game.run?0:1}).catch(()=>{})},
@@ -136,11 +136,35 @@ SH.leave = () => `<h2>Leave the game?</h2><p>${NET.many()?'Your life in this cit
 SH.kick = id => `<h2>Remove ${esc(nameOf(id))}?</h2><p>Their life in this city is deleted. You can’t undo it.</p>${btn('Remove them','nkick|'+id,'r')}${btn('Keep them','close','yl')}`;
 SH.send = () => {const l=them();if(!l.some(p=>p.id===D.st))D.st=l[0]?.id;D.sm??=0;return `<h2>Send money or a message</h2>${l.length>1?l.map(p=>opt(D.st===p.id,'st|'+p.id,esc(p.name))).join(''):`<p>To ${esc(nameOf(D.st))}. You have ${usd(S.bank)} in the bank.</p>`}<label for="sm">How much?</label>${num('sm',50,'snd','Amount to send')}<div id="lv-snd" hidden></div><label for="sw">Say something</label><input id="sw" type="text" maxlength="300" value="${esc(D.sw||'')}" data-d="sw">${btn(NET.sending?'Sending':'Send','sendgo','b',NET.sending)}${sm('To hand over real pieces, just do it at the table.')}`};LIVE.snd = () => '';
 
-/* learning takes the days it says, and you can only learn so much in a day */
-const LESSON = {Hardworking:3,Debate:2,Intelligence:3,Pet:2,Cooking:2,Medical:2,Farming:2,Flying:2};
-if(ONLINE){SH.train = k => {const c=trainFee(k),n=LESSON[k]||1,d=S.les?.[k]||0,lim=(k==='Athleticism'?2:1)+(offToday()?1:0),used=S.lsd===S.day?S.lsn:0,no=S.skills[k]>=16?'You can’t get any better than this.':!S.food?'You’re too hungry to learn anything today.':used>=lim||used&&k!=='Athleticism'&&!offToday()?'You already learned something today. Come back tomorrow.':'';
-  return `<h2>Work on ${k}</h2><p>You’re at level ${S.skills[k]}. ${HOW[k]}.</p>${n>1?kv('Days done',d+' of '+n):''}${no?`<p class="warn in">${no}</p>`:btn((n>1&&d+1<n?'I did it today':'I did it. Add a level')+(c?', '+usd(c):''),'lvl|'+k+'|'+c,'g')}`};
- const lvl0=A.lvl;A.lvl = (k,c) => {const n=LESSON[k]||1,f=()=>{S.lsn=S.lsd===S.day?S.lsn+1:1;S.lsd=S.day;S.les??={};S.les[k]=(S.les[k]||0)+1;if(S.les[k]<n){U.sheet=null;return banner('me',`${k}: ${S.les[k]} of ${n} days`,'Keep going tomorrow','open|me')}S.les[k]=0;lvl0(k,0)};+c?pay(+c,k+' training',f):f()}}
+/* getting better at things: every session takes some of the day, and you can do as many as you have time for */
+// Sessions of practice for a level, and seconds each one takes. Anything not listed is 1 session of 2 minutes
+const LESSON = {Hardworking:3,Social:3,Pet:2,Cooking:2,Farming:2}, SESS = {Social:60,Athleticism:60,Photography:60};
+// Sessions at the library for a level, for the skills it teaches. NOPRAC skills have no practice of their own
+const LIB = {Intelligence:3,Debate:2,Farming:1,Flying:2,Hardworking:2,Medical:2,'Money managing':2,Pet:2,Technology:2}, STUDY = 120, NOPRAC = ['Intelligence','Debate','Medical','Flying'];
+// Who you hire to teach you, and what the first level costs. Level 2 costs twice that, level 3 three times, and so on
+const COACH = {Debate:['Lawyer',550],Medical:['Doctor',1050],Technology:['Hacker',650],Intelligence:['Tutor',500],Flying:['Pilot',350],Pet:['Pet trainer',350],'Money managing':['Accountant',300],Cooking:['Chef',150],Farming:['Farmer',150]};
+const coachOf = k => COACH[k]||['Skill coach',350], coachFee = k => coachOf(k)[1]*(S.skills[k]+1), coachT = k => Math.min(60,sessT(k)*lesN(k)/2);
+const lesN = k => LESSON[k]||(NOPRAC.includes(k)?LIB[k]:1), sessT = k => SESS[k]||120, mins = s => s<60?s+' seconds':pl(s/60,'minute');
+// Progress is counted in practice sessions, so practice and the library add up to the same level
+const lesD = k => S.les?.[k]||0, sessLeft = (k,lib) => Math.max(1,Math.ceil(lib?LIB[k]*(1-lesD(k)/lesN(k)):lesN(k)-lesD(k)));
+const HANGAT = Object.keys(BLD).filter(b=>BLD[b].do.some(d=>d[1]==='hang'));
+// Why you can't spend t seconds on a skill right now. In a party the clock can't skip, so the phone waits until the last session is really over
+const noLearn = (k,t) => {const w=NET.many()?Math.ceil(((S.busyT||0)-Date.now())/1000):0;return S.skills[k]>=16?'You can’t get any better than this.':!S.food?'You’re too hungry to learn anything.':w>0?`You’re still busy for ${mmss(w)}.`:S.left<t?`There’s only ${mmss(S.left)} left of the ${dn()}, and this takes ${mins(t)}.`:''};
+const spendT = t => {if(NET.many())S.busyT=Date.now()+t*1000;passT(t)};
+if(ONLINE){
+ const lvl0=A.lvl, where = t => NET.many()?`Leave your minifigure there for ${mins(t)}. The clock is shared, so it won’t skip ahead.`:`The clock skips ahead ${mins(t)}.`;
+ const way = (t,s,k,secs,label,a,c) => {const no=noLearn(k,secs);return card(`<b class="q">${t}</b><p>${s}</p>${no?sm(no):btn(label,a,c)}`)};
+ SH.train = k => {const c=trainFee(k),t=sessT(k),h=coachOf(k),head=`<h2>Work on ${k}</h2><p>You’re at level ${S.skills[k]}.${lesD(k)?' You’re part of the way to the next one.':''}</p>`;
+  if(S.skills[k]>=16)return head+`<p class="warn in">${noLearn(k,0)}</p>`;
+  return head+(k==='Social'?card(`<b class="q">Spend time with people</b><p>${mins(t)} each time. ${pl(sessLeft(k),'more time')} for a level.</p>`+box(HANGAT.map(b=>row(nm(b),areaOf(b),'',`at|${b}|hang`)).join(''))):NOPRAC.includes(k)?'':way('Practice',`${HOW[k]}. ${pl(sessLeft(k),'more session')} for a level.`,k,t,`Practice for ${mins(t)}`+(c?', '+usd(c):''),`lvl|${k}|${c}`,'g'))+
+   (LIB[k]?way('Study at the library',`${pl(sessLeft(k,1),'more session')} for a level.`,k,STUDY,`Study for ${mins(STUDY)}`,`at|books|studyk~${k}`,'b'):'')+
+   way(`Hire ${an(h[0].toLowerCase())}`,`They teach you a whole level in ${mins(coachT(k))}. It costs more the better you get.`,k,coachT(k),`Hire them, ${usd(coachFee(k))}`,'coach|'+k,'yl')};
+ A.lvl = (k,c,lib) => {const n=lesN(k),t=lib?STUDY:sessT(k);if(noLearn(k,t))return;const f=()=>{S.les??={};S.les[k]=lesD(k)+(lib?n/LIB[k]:1);spendT(t);if(S.les[k]<n){U.sheet=null;return banner('me',`${k}: ${pl(sessLeft(k,lib),'more session')} for a level`,'Nice work','skill|'+k)}S.les[k]-=n;lvl0(k,0)};+c?pay(+c,k+' training',f):f()};
+ A.coach = k => {const h=coachOf(k);if(noLearn(k,coachT(k)))return;pay(coachFee(k),h[0]+' to teach you '+k,()=>{spendT(coachT(k));lvl0(k,0)})};
+ A.hang = () => sheet('hang');SH.hang = () => {const t=sessT('Social'),no=noLearn('Social',t);return `<h2>Hang out at ${nm(S.at)}</h2><p>Put your minifigure next to other people. ${where(t)}</p>${kv('Your Social','Level '+S.skills.Social)}${kv('Until the next level',pl(sessLeft('Social'),'more time'))}${no?`<p class="warn in">${no}</p>`:btn('Spend some time here','lvl|Social|0','g')}`};
+ A.study = () => {D.st='';sheet('study')};A.studyk = k => {D.st=k;sheet('study')};A.stpick = k => {D.st=k};
+ SH.study = () => {const k=D.st,any=Object.keys(LIB).find(s=>S.skills[s]<16),no=any?noLearn(k&&S.skills[k]<16?k:any,STUDY):'You’ve read every book here.';
+  return `<h2>What do you want to study?</h2><p>Pick a subject, then put your minifigure in a reading spot. ${where(STUDY)}</p>${no?`<p class="warn in">${no}</p>`:''}${Object.keys(LIB).map(s=>opt(k===s,'stpick|'+s,s,'Level '+S.skills[s],S.skills[s]>=16?'Finished':pl(sessLeft(s,1),'session')+(lesD(s)?' left':''),S.skills[s]>=16)).join('')}${no?'':btn(k?`Study ${k} for ${mins(STUDY)}`:'Pick a subject first',k?`lvl|${k}|0|1`:'','g',!k)}`}}
 
 /* the Party app */
 const secs = n => n<90?'Here now':n<3600?`Away for ${pl(Math.round(n/60),'minute')}`:'Away';

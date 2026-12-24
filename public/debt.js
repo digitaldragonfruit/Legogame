@@ -17,7 +17,7 @@ A.loanpay = (i,w) => {const l=S.loans[+i];if(!l)return A.close();const n=w==='du
 
 /* the bank helps itself: cash first, then vehicles, then buildings, until there's enough */
 function sellOff(goal,o){const c=Math.min(cash(),Math.max(0,Math.ceil(goal-S.bank)));if(c>0){spendCash(c);tx('Cash the bank took',c);o.push([`The bank took ${usd(c)} of your cash. Put it back in the tray.`])}
- for(const v of S.veh.filter(v=>!v.hired).sort((a,b)=>VEH[a.i][1]-VEH[b.i][1])){if(S.bank>=goal)return;const g=VEH[v.i][1]*.7;S.veh=S.veh.filter(x=>x!==v);if(S.drive===v.id)S.drive=0;tx('The bank sold your '+low1(VEH[v.i][0]),g);o.push(['The bank sold your '+low1(VEH[v.i][0]),g])}
+ for(const v of S.veh.filter(v=>!v.hired).sort((a,b)=>VEH[a.i][1]-VEH[b.i][1])){if(S.bank>=goal)return;const g=carG(v);S.veh=S.veh.filter(x=>x!==v);if(S.drive===v.id)S.drive=0;tx('The bank sold your '+low1(VEH[v.i][0]),g);o.push(['The bank sold your '+low1(VEH[v.i][0]),g])}
  for(const p of [...S.props].sort((a,b)=>MKT[a.i][1]-MKT[b.i][1])){if(S.bank>=goal)return;const g=MKT[p.i][1]*.7;S.props=S.props.filter(x=>x!==p);tx('The bank sold '+MKT[p.i][0],g);o.push(['The bank sold '+MKT[p.i][0],g])}}
 function loanFail(l,o){const c=l.co&&S.cos.find(c=>c.id===l.co);S.bad=1;S.badD=S.day+10;
  if(c){l.left=0;gone(c);headline('The bank takes over '+c.n,'The owner stopped paying a loan.');mail('New Bricktrons Bank','bank',c.n+' is ours now',`You promised it to us if you couldn’t pay, and you couldn’t. The loan is closed.`);return}

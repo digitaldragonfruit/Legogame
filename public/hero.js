@@ -16,8 +16,8 @@ const extraDo = b => {const l=[];if(b==='tower'){if(S.heroes)l.push(['Astra Corp
  const p=PRIV.find(p=>p.b===b);if(p)l.push([ownP(p.n)?'Open '+p.n:'Make an offer on '+p.n,ownP(p.n)?'co~'+ownP(p.n).id:'own~'+PRIV.indexOf(p),ownP(p.n)?'You own '+ownP(p.n).own+'%':p.k+', run by '+p.o]);
  return l.map(x=>row(x[0],x[2],'',`at|${b}|${x[1]}`)).join('')};
 A.serumask = () => sheet('serumask');SH.serumask = () => `<h2>“It works on mice”</h2><p>$150,000. Then you roll.</p><div class="odds"><div><b>1</b>You’re badly hurt</div><div><b>2</b>Nothing happens</div><div><b>3 to 6</b>You get a random power</div></div>${btn('Pay $150,000','serumpay','r',S.bank<150000)}`;
-A.serumpay = () => pay(150000,'Medical research',()=>sheet('serumroll'));SH.serumroll = () => `<h2>Hold still</h2><p>Roll your die.</p>${dice('serumed')}`;
-A.serumed = v => {v=val(v);if(v===1){S.hp=15;return sheet('say','Something went wrong','You rolled a 1. You wake up two rooms away. '+bed,'See how bad it is','heal','r')}if(v===2)return sheet('say','Nothing happened','You rolled a 2. They won’t give you your money back.');givePow(rollPow(),'You can feel it working')};
+A.serumpay = () => pay(150000,'Medical research',()=>must('serumroll'));SH.serumroll = () => `<h2>Hold still</h2><p>Roll your die.</p>${dice('serumed')}`;
+A.serumed = v => {v=val(v);met();if(v===1){S.hp=15;return sheet('say','Something went wrong','You rolled a 1. You wake up two rooms away. '+bed,'See how bad it is','heal','r')}if(v===2)return sheet('say','Nothing happened','You rolled a 2. They won’t give you your money back.');givePow(rollPow(),'You can feel it working')};
 /* Astra Corps */
 const ARANK = [['Recruit',500,0],['Field Agent',1500,3],['Regional Commander',4000,10],['Director',10000,25]], arank = () => ARANK.filter(r=>S.wins>=r[2]).at(-1);
 A.astradesk = () => sheet('astradesk');

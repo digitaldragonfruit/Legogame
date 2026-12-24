@@ -55,43 +55,44 @@ const AREAS = [
 {id:'beach',n:'Beach',b:['anton','dog']},
 {id:'farm',n:'Griffin Ranch',b:['ranch']},
 {id:'jungle',n:'Jungle',b:['safari']}];
+// 'hang' marks the social places, where time with people raises Social.
 // m = number on the building market. sec = security: [cameras, alarm, guard, vault]. do: [label, action, is it a crime]
 const BLD = {
 bank:{n:'New Bricktrons Bank',m:25,i:'bank',sec:[1,1,1,1],do:[['Deposit cash','dep'],['Take out cash','wd'],['Buy a business license','lics'],['Ask for a loan','open|bank|loans'],['Rob the bank','crime|bank',1]]},
 hall:{n:'Town Hall',m:56,i:'hall',sec:[1,1,1,0],do:[]},
-books:{n:'Book Store',m:29,i:'books',sec:[0,1,0,0],do:[['Study for a day','train|Intelligence'],['Shoplift','crime|shoplift',1],['Rob the store','crime|store',1]]},
+books:{n:'Book Store',m:29,i:'books',sec:[0,1,0,0],do:[['Study','study'],['Shoplift','crime|shoplift',1],['Rob the store','crime|store',1]]},
 hotel:{n:'Boutique Hotel',m:55,i:'hotel',sec:[1,0,1,0],do:[['Rent a room','room'],['Break into a room','crime|house',1]]},
 bugle:{n:'Daily Bugle',m:38,i:'bugle',sec:[1,1,1,0],do:[['Read the paper','open|news']]},
 bakery:{n:'Bakery',m:35,i:'bakery',sec:[0,1,0,0],do:[['Bread','eat|Bread'],['Pretzel','eat|Pretzel'],['Pie','eat|Pie'],['Croissant','eat|Croissant'],['Pastry','eat|Pastry'],['Rob the store','crime|store',1]]},
 flower:{n:'Flower shop',m:33,i:'flower',sec:[0,0,0,0],do:[['Shoplift','crime|shoplift',1],['Rob the store','crime|store',1]]},
 blue:{n:'2 Story Blue Creator House',m:30,i:'blue',sec:[0,1,0,0],do:[['Break in','crime|house',1]]},
 garage:{n:'Joe’s Garage',m:36,i:'garage',sec:[1,0,0,0],do:[['Buy a vehicle','open|garage|shop'],['Steal a car','crime|car',1]]},
-cinema:{n:'Palace Cinema',m:54,i:'cinema',sec:[1,0,1,0],do:[['Pick a pocket in line','crime|pocket',1]]},
+cinema:{n:'Palace Cinema',m:54,i:'cinema',sec:[1,0,1,0],do:[['Hang out','hang'],['Pick a pocket in line','crime|pocket',1]]},
 sanctum:{n:'Doctor Strange’s Apartment',m:24,i:'sanctum',sec:[1,1,1,0],do:[['Break in','crime|house',1]]},
 market:{n:'The Market',i:'market',sec:[0,0,0,0],do:[['Apple','eat|Apple'],['Banana','eat|Banana'],['Carrot','eat|Carrot'],['Cherry','eat|Cherry'],['Pineapple','eat|Pineapple'],['Pick a pocket','crime|pocket',1]]},
-bar:{n:'The Bar',m:34,i:'bar',sec:[0,0,1,0],do:[['Hot dog','eat|Hot dog'],['Pizza','eat|Pizza'],['Beer','eat|Beer'],['Rob the bar','crime|store',1]]},
+bar:{n:'The Bar',m:34,i:'bar',sec:[0,0,1,0],do:[['Hang out','hang'],['Hot dog','eat|Hot dog'],['Pizza','eat|Pizza'],['Beer','eat|Beer'],['Rob the bar','crime|store',1]]},
 castle:{n:'Abandoned Castle',m:41,i:'castle',sec:[0,0,0,0],do:[['Go inside','castle']]},
 dm:{n:'Dunder Mifflin',m:57,i:'dunder',sec:[1,1,1,0],do:[]},
 tower:{n:'Avengers Tower (BIG)',m:52,i:'tower',sec:[1,1,1,1],do:[]},
 pizza:{n:'Pizza stand',i:'pizza',sec:[0,0,0,0],do:[['Pizza','eat|Pizza']]},
 shakes:{n:'Shakespeare style homes',m:43,i:'shakes',sec:[0,0,0,0],do:[['Break in','crime|house',1]]},
-cpizza:{n:'City Pizza',m:22,i:'cpizza',sec:[1,0,0,0],do:[['Pizza','eat|Pizza'],['Rob the store','crime|store',1]]},
-dojo:{n:'Karate dojo',m:22,i:'dojo',sec:[0,0,1,0],do:[['Train for a day, $200','train|Fighting']]},
+cpizza:{n:'City Pizza',m:22,i:'cpizza',sec:[1,0,0,0],do:[['Hang out','hang'],['Pizza','eat|Pizza'],['Rob the store','crime|store',1]]},
+dojo:{n:'Karate dojo',m:22,i:'dojo',sec:[0,0,1,0],do:[['Train, $200','train|Fighting']]},
 modern:{n:'2 Story Modern White home',m:37,i:'modern',sec:[1,1,0,0],do:[['Break in','crime|house',1]]},
 school:{n:'School',i:'school',sec:[1,1,0,0],do:[]},
 wash:{n:'Car wash',m:20,i:'wash',sec:[1,0,0,0],do:[['Wash and repaint a vehicle','open|garage'],['Rob the car wash','crime|store',1]]},
-skate:{n:'Skate park',i:'skate',sec:[0,0,0,0],do:[['Practice for half a day','train|Athleticism'],['Pick a pocket','crime|pocket',1]]},
+skate:{n:'Skate park',i:'skate',sec:[0,0,0,0],do:[['Hang out','hang'],['Practice','train|Athleticism'],['Pick a pocket','crime|pocket',1]]},
 toy:{n:'Mall Toy store',m:5,i:'toy',sec:[1,0,1,0],do:[['Shoplift','crime|shoplift',1],['Rob the store','crime|store',1]]},
-coffee:{n:'City Coffee',m:6,i:'coffee',sec:[1,0,0,0],do:[['Coffee','eat|Coffee'],['Donut','eat|Donut'],['Rob the store','crime|store',1]]},
+coffee:{n:'City Coffee',m:6,i:'coffee',sec:[1,0,0,0],do:[['Hang out','hang'],['Coffee','eat|Coffee'],['Donut','eat|Donut'],['Rob the store','crime|store',1]]},
 tech:{n:'Tech shop',m:4,i:'tech',sec:[1,1,0,0],do:[['Shoplift','crime|shoplift',1],['Rob the store','crime|store',1]]},
 homealone:{n:'Home Alone Mansion',m:53,i:'homealone',sec:[1,1,0,0],do:[['Break in','crime|house',1]]},
-parkp:{n:'The Park',i:'park',sec:[0,0,0,0],do:[['Ice cream from Mr. Chill','eat|Ice cream'],['Pick a pocket','crime|pocket',1]]},
+parkp:{n:'The Park',i:'park',sec:[0,0,0,0],do:[['Hang out','hang'],['Ice cream from Mr. Chill','eat|Ice cream'],['Pick a pocket','crime|pocket',1]]},
 police:{n:'Police Station',m:12,i:'police',sec:[1,1,1,1],do:[['Practice at the shooting range, $200','train|Aiming']]},
 hosp:{n:'Hospital',m:15,i:'hosp',sec:[1,0,1,0],do:[['Buy sickness pills','pills']]},
 courtb:{n:'Court room',m:16,sec:[1,1,1,0],do:[]},
 gun:{n:'Gun Shop',m:17,i:'gun',sec:[1,1,1,0],do:[['Rob the store','crime|store',1]]},
 anton:{n:'Anton’s bait shop',m:47,i:'anton',sec:[0,1,0,0],do:[['Fish','eat|Fish'],['Steak','eat|Steak'],['Turkey','eat|Turkey'],['Steal a parked car','crime|car',1]]},
-dog:{n:'Beach Hot dog stand',m:48,i:'beach',sec:[0,0,0,0],do:[['Hot dog','eat|Hot dog']]},
+dog:{n:'Beach Hot dog stand',m:48,i:'beach',sec:[0,0,0,0],do:[['Hang out','hang'],['Hot dog','eat|Hot dog']]},
 ranch:{n:'Griffin Ranch',i:'farm',sec:[0,0,0,0],do:[['Farm shipment','eat|Farm shipment']]},
 safari:{n:'Jurassic Adventures',i:'jungle',sec:[1,0,1,0],do:[]}};
 // The 57 buildings: name, cost, rent a day per story
@@ -167,7 +168,7 @@ const JOBS = [
 {n:'Tower intern',pay:90,sk:{Intelligence:3},at:['tower','dm'],x:1,path:[['Junior engineer',400,['Technology',5]],['Lab lead',1500,['Technology',8]],['Head of research',4000,['Technology',12]]]},
 {n:'City inspector',pay:160,rec:1,sk:{Debate:3},at:['hall'],x:1,path:[['Senior inspector',300,6],['Department head',800,8],['Deputy mayor',2500,12]]},
 {n:'Lookout for the hideout',pay:0,crim:1,note:'$300 on nights when there is a job. 1 in 6 chance of a wanted star',at:['castle'],x:1,path:[['Runner',300,4],['Fence',900,['Criminalism',2]],['Right hand',2500,['Criminalism',4]]]}];
-const HOW = {Hardworking:'Work all night for 3 nights',Social:'Talk to 5 people for a real minute each',Debate:'Study at the library for 2 days, or hire a lawyer for 1','Money managing':'Make over $500 on stocks, or invest in a new one',Fighting:'Train at the dojo for 1 day',Aiming:'Practice at the shooting range for 1 day',Technology:'Work with computers for 1 day',Intelligence:'Study at the library for 3 days',Athleticism:'Every half day of something active',Photography:'Take 5 photos',Pet:'Work with your pet for 2 days',Organization:'Clean up an area of the city for 1 day',Cooking:'Cook for 2 full days',Medical:'Study at the library for 2 days',Acting:'Practice dancing for 1 day',Farming:'Work at the farm for 2 days',Flying:'Study at the library for 2 days, or hire a pilot for 1'};
+const HOW = {Hardworking:'Work through the night',Social:'Spend time at a social place',Debate:'Study at the library','Money managing':'Invest in a new stock, or make over $500 on stocks',Fighting:'Train at the dojo',Aiming:'Practice at the shooting range',Technology:'Work with computers',Intelligence:'Study at the library',Athleticism:'Do something active',Photography:'Take 5 photos',Pet:'Work with your pet',Organization:'Clean up an area of the city',Cooking:'Cook something',Medical:'Study at the library',Acting:'Practice dancing',Farming:'Work at the farm',Flying:'Study at the library'};
 // Vehicles: name, price, color (empty = more than one of them), speed in tables a minute, gas a day
 const VEH = [["Skateboard",100,"",1.0,0],["Business van",35000,"",2.0,150],["Broken car",550,"",0.5,50],["Motorcycle",1100,"",2.0,50],["Advanced Motorcycle",1500,"",2.5,50],["E-Bike",650,"",1.0,0],["Bike",300,"",0.75,0],["Moped",750,"",1.0,50],["ATV",1500,"",2.0,50],["Tiny ATV",200,"Red",0.75,50],["Go Kart",500,"Green",0.75,50],["Small Taxi",15000,"Yellow",3.0,150],["Large Taxi",25000,"Yellow",5.0,150],["Small Helicopter",115000,"",18.0,1100],["Medium Helicopter",150000,"",25.0,1500],["Large Helicopter",250000,"",40.0,2000],["Plane",1100000,"White/Grey",250.0,5000],["Avengers Helicopter",300000,"Dark Blue",35.0,0],["Avengers Car",75000,"Dark Blue",4.0,0],["Tow truck",35000,"Blue",2.0,50],["Truck with Crane",115000,"Orange/White",3.0,50],["Family Van",30000,"Blue",2.0,100],["Small Monster Truck",25000,"Green/Black",2.0,50],["School bus",50000,"Yellow",2.0,50],["E-Car",100000,"White/Blue/Black",2.5,0],["Limousine",75000,"Black",3.0,50],["Sponsor car",25000,"White/Orange/Blue",1.0,50],["Semi",50000,"Blue/Grey/White",1.0,150],["Box Truck",50000,"White/Black",2.0,150],["Small convertible",15000,"Yellow",1.0,50],["Large Convertible",35000,"Red",2.0,50],["Racing Truck",35000,"Black/Red/Grey",2.0,100],["Boat Car",12000,"Black",1.0,50],["Canoe",750,"Red",0,0],["Kayak",650,"",0,0],["Boat",500,"Brown or Black",0,0],["Jet Ski",1100,"Red",0,250],["Paddle Board",150,"",0,0],["Farm tractor",75000,"Green/Black",2.0,150],["Armored Semi",65000,"Grey/Orange",2.0,200],["Small Trailer",40000,"White/Green",0,0],["Large Trailer",85000,"White/Grey",0,0],["F-1 Race car",50000,"Yellow/Black",5.0,100],["Convertible 2",35000,"Yellow",2.0,100],["Jungle safari armored car",120000,"Yellow/Black",2.0,250],["Old looking Car",35000,"Tan",2.0,50],["Huge Monster truck",120000,"Blue/Orange",3.0,150],["Nice SUV",35000,"Black/Grey",2.0,50],["Exotic car #1",130000,"Grey/Orange",5.0,150],["Exotic car #2",145000,"Blue/Black",5.0,150],["Exotic convertible",125000,"Blue",5.0,150],["Mystery Machine",35000,"Blue/Green",1.0,50],["Old jeep",20000,"Tan",2.0,50],["Ugly SUV",15000,"Orange/Black/Gray",2.0,50],["Transformers Semi",15000,"Red/Black",2.0,100],["Nice Truck",30000,"Red",2.0,100],["Cargo truck",25000,"Green/Black",1.0,50],["“EXTREME” Race car",50000,"Yellow/Black",2.0,50],["Octan Race car",40000,"Green/White/Red",2.0,50],["Tiny enclosed car",5000,"Blue",2.0,50],["Hydra Tank",55000,"Green",2.0,250],["Techy race car",35000,"Blue/Black",2.0,0],["Broken ATV",500,"Black/Grey",1.0,50],["Life Raft",200,"Yellow",0,0],["Giant Boat",750000,"Red/White",0,500],["Water rider",1200,"Yellow/Gray",0,0]];
 const PETS = [['Dog',1000,50],['Cat',1000,50],['Fish and tank',3000,50],['Bird',4000,50],['Snake',5000,50],['Crab',300,50],['Spider',50,50],['Scorpion',150,50],['Goat',5000,50],['Chicken',150,25],['Horse with saddle',3000,150],['Sven',15000,150],['Cow',15000,250],['Pig (Minecraft)',5000,250],['Pig (regular)',7000,250],['Bear',10000,350],['Robot (chef)',35000,50],['Robot',25000,50],['Raptor',35000,750],['Shark',50000,500],['Megalodon',150000,1250],['T-rex',150000,1750],['Indoraptor',220000,2750]];
@@ -178,7 +179,7 @@ bank:['Bank','Your phone knows what is in the bank. It never knows your cash. Ca
 inbox:['Inbox','Bosses, banks, rivals and lawyers write to you here. Some messages need an answer. Some of them add a new app.'],
 map:['Map','Pick a part of the city, then a building. Put your minifigure there and your phone shows what you can do. Each place sells different food and has different security. Red choices are crimes.'],
 store:['App Store','Every app and what it takes to get it. When you meet the requirement, tap Get and it snaps onto your home screen.'],
-jobs:['Jobs','New jobs are listed every morning. To apply, roll a real die. Anything except a 6 gets you in if you meet the requirements.\n\nYou can also walk into any place and ask for work, even if nothing is listed. That is harder: you need a 1, 2 or 3.\n\nEvery job has a boss. Being good at the job and showing up makes them like you, and then raises, promotions and days off are easier to get. If they stop liking you, they can fire you.'],
+jobs:['Jobs','New jobs are listed every morning. To apply, roll a real die. Anything except a 6 gets you in if you meet the requirements.\n\nYou can also walk into any place and ask for work, even if nothing is listed. That is harder: you need a 1, 2 or 3.\n\nTap Work to go to your job. A shift takes 4:30 of the day. If you play alone, the clock skips to the end of it. Get there with at least that much time left and your boss likes you more. Come late and they like you less, and not coming at all is worse.\n\nEvery job has a boss. Being good at the job and showing up makes them like you, and then raises, promotions and days off are easier to get. If they stop liking you, they can fire you.'],
 freelance:['Freelance','Put an ad on the news board, then roll once a day to see if somebody hires you. Each kind of work needs its own skill, and most need experience from a real job first. Your experience stays with you when you quit. When you are ready, turn it into a company.'],
 garage:['Garage','Buy or rent vehicles, pick the one you drive, and get a car ready for a getaway. A car with no plate can be found overnight, so put it back, hide the car or get rid of it.'],
 market:['Market','News about stocks and businesses, and what you could start with your skills. Tips come from people who are sometimes wrong.'],
