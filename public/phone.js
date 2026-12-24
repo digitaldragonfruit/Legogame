@@ -30,7 +30,7 @@ function bankDecides(){const f=S.frozen,m=M();if(!f)return;S.frozen=null;const p
 function morning(){
  settle();if(S.dead)return;
  if(!S.apoc&&S.apAt&&S.apAt.d<=S.day+1){S.apSt=S.apAt.k;S.apAt=null}if(S.apoc)return apocMorning();const o=[],b0=S.bank;S.day++;S.night=0;S.left=360;S.votes=0;S.recent=Math.round(S.recent/2);S.alerts=[];if(!has('place'))S.apps.push('place');mktNow();S.secr=S.secr.filter(x=>x.d+3>S.day);
- dealMorning();dutyMorning(o);if(S.dead)return;if(!S.kaseday)jobMorning(o);helpMorning(o);landMorning(o);learnMorning(o);perkMorning(o);propMorning(o);leaseMorning(o);
+ dealMorning();dutyMorning(o);if(S.dead)return;if(!S.kaseday)jobMorning(o);helpMorning(o);landMorning(o);yardMorning(o);learnMorning(o);perkMorning(o);propMorning(o);leaseMorning(o);
  if(NET.on)NET.sleepBill(o);else if(S.sleep&&!S.ls&&S.slp!==0){tx(S.sleep,-150);o.push(['Room at the '+S.sleep,-150])}
  S.veh=S.veh.filter(v=>!v.hired||v.bare);const dv=S.veh.find(v=>v.id===S.drive);if(!dv)S.drive=0;else if(VEH[dv.i][4]&&!dv.elec){tx('Gas',-VEH[dv.i][4]);o.push(['Gas',-VEH[dv.i][4]])}
  const pf0=sum(S.pets,p=>PETS[p.i][2]);if(pf0){tx('Pet food',-pf0);o.push(['Pet food',-pf0])}
