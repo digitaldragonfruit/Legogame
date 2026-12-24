@@ -33,6 +33,7 @@ Then open http://localhost:8888. Games made this way are gone when you stop it.
 | `public/deal.js` | Negotiating, plus the good and bad sides of people you can hire |
 | `public/rent.js` | Renting places, being a landlord and property managers |
 | `public/staff.js` | Your boss, hiring workers and hired gunmen |
+| `public/debt.js` | Loans, missed payments, closing a company, bankruptcy, selling an app and going hungry |
 | `lib/game.mjs` | What the server does: parties, the clock, skip votes and shared events |
 | `netlify/functions/api.mjs` | Connects the server to Netlify and its storage |
 | `dev/` | A small server for trying it on your computer |

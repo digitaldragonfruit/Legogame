@@ -92,7 +92,7 @@ A.alert = i => {const a=S.alerts[i];if(!a||a[3])return open2('scanner');fight({t
 
 /* stocks: buy enough and you run the company */
 const stk = k => STK.find(s=>s[0]===k), pctOf = k => (S.own[k]||0)/stk(k)[2]*100, isCEO = k => S.cos.some(c=>c.t==='Corp'&&c.k===k);
-const push = (k,n,dir) => {const a=S.px[k];a[a.length-1]=Math.max(3,Math.round(a.at(-1)*(1+dir*.35*n/stk(k)[2])))};
+const push = (k,n,dir) => {const a=S.px[k];a[a.length-1]=Math.max(3,Math.round(a.at(-1)*(1+dir*.35*n/stk(k)[2])*1000)/1000)};
 const costOf = (k,n) => n*S.px[k].at(-1)*(1+.175*n/stk(k)[2]);
 LIVE.sh = () => {const k=U.sheet[1],n=+D.sh||0;return `<b>${usd(costOf(k,n))}</b>. You’d own ${((S.own[k]||0)/stk(k)[2]*100+n/stk(k)[2]*100).toFixed(1)}%`};
 V.stocks = () => hd('stocks','Stocks',`<div class="big">${short(sum(Object.entries(S.own),([k,q])=>q*S.px[k].at(-1)))}</div><p>All your shares together</p>`)+futBox()+sec('',list(STK.map(([k])=>{const a=S.px[k],p=a.at(-1),d=a.length>1?(p/a.at(-2)-1)*100:0,o=pctOf(k);return row(k,(isCEO(k)?'You run it. ':'')+(o?'You own '+(o<.1?'less than 0.1':o.toFixed(1))+'%':stk(k)[4]),`${usd(p)}<br><small class="${d<0?'dn':'up'}">${a.length>1?(d>0?'+':'')+d.toFixed(1)+'%':''}</small>`,'stock|'+k)}).join('')));

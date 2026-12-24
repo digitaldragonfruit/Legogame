@@ -104,7 +104,7 @@ Manufacturing:[
  ['A blogger wants a free #.',[['Send one',{f:-150,p:1,L:[.2,'The blogger hated #','A million people watched it.',{p:-2.5}]}],['Don’t',{}]]],
  ['The team can build # faster by skipping tests.',[['Skip the tests',{c:.35,L:[.4,'# keeps breaking','Refunds are piling up.',{f:-2200,p:-2.5}]}],['Keep testing',{q:.02}]]],
  ['Customers want # in yellow.',[['Paint a batch',{f:-350,p:1.1}],['One color is enough',{p:-.2}]]],
- ['A worker has an idea for #.',[['Let them try',{f:-400,q:.05}],['Stick to the plan',{m:-4}]]]],
+ ['A worker has an idea for #.',[['Let them try',{f:-400,q:.05}],['Stick to the plan',{all:-4}]]]],
 Software:[
  ['Users found a bug in #.',[['Fix it today',{h:14,sk0:1}],['Finish the new feature first',{h:-12,p:1}]]],
  ['Someone is trying to break into #.',[['Lock it down',{f:-600,h:6}],['It’s probably nothing',{L:[.5,'# was hacked','User data is all over the city.',{h:-35,p:-3,f:-1500}]}]]],
