@@ -3,14 +3,21 @@
 const PLACE = ['City','Country','World'], ADW = {nat:['National TV ad',8000,3,1],wor:['World campaign',60000,3,2]}, ALLADS = {...ADS,...ADW};
 const kd = c => c.t==='Service'?SERV[c.k]:c.t==='Manufacturing'?FIELDS[c.k]:{};
 const kName = c => c.t==='Corp'?c.kind:c.t==='Manufacturing'?(c.k==='other'?c.desc:kd(c).n):c.t==='Service'?kd(c).n:{Software:'Software',Investing:'Investment firm',Rental:'Rental company'}[c.t];
-const okServ = k => {const v=SERV[k];if(v.team)return (S.team?.m.length||0)>0;if(v.any)return Object.values(S.skills).some(x=>x>=v.any);if(v.or)return Object.entries(v.or).some(([s,n])=>S.skills[s]>=n);return Object.entries(v.sk||{}).every(([s,n])=>S.skills[s]>=n)};
-const needServ = v => v.team?'A super team with somebody in it':v.any?'Any skill at level '+v.any:v.or?Object.entries(v.or).map(x=>x.join(' ')).join(' or '):Object.entries(v.sk).map(x=>x.join(' ')).join(', ')||'No skill needed';
+const skServ = k => {const v=SERV[k];if(v.team)return (S.team?.m.length||0)>0;if(v.any)return Object.values(S.skills).some(x=>x>=v.any);if(v.or)return Object.entries(v.or).some(([s,n])=>S.skills[s]>=n);return Object.entries(v.sk||{}).every(([s,n])=>S.skills[s]>=n)};
+// Work experience: how far you got in each job, kept after you leave it. -1 = you never worked there.
+const expOf = n => Math.max(S.exp?.[n]??-1,S.job&&JOBS[S.ji]?.n===n&&(S.jl||S.jd)?S.jl:-1);
+const expServ = k => !SERV[k].job||S.fl?.k===k||SERV[k].job.some(([n,l])=>expOf(n)>=l);
+const okServ = k => skServ(k)&&expServ(k);
+const rankN = ([n,l]) => low1(l?JOBS.find(j=>j.n===n).path[l-1][0]:{'Food delivery':'Food delivery rider','Fishing boat crew':'Fishing boat crew member'}[n]||n);
+const needJob = v => v.job?'experience as '+v.job.map(j=>an(rankN(j))).join(', ').replace(/, ([^,]*)$/,' or $1'):'';
+const needSk = v => v.team?'A super team with somebody in it':v.any?'Any skill at level '+v.any:v.or?Object.entries(v.or).map(x=>x.join(' ')).join(' or '):Object.entries(v.sk).map(x=>x.join(' ')).join(', ')||'No skill needed';
+const needServ = v => needSk(v)+(v.job?' and '+needJob(v):'');
 const avgSk = c => c.team.length?sum(c.team,w=>w.sk)/c.team.length:0;
 const workOf = w => wF(w)*(.6+.1*w.sk)*cl(.55+w.mood/130,.55,1.15);
 const teamWork = c => (c.k==='hero'?Math.min(sum(c.team,workOf)*1.6,heroCap()/.9):sum(c.team,workOf)+botWork(c))*cl(1+(c.cm||0)/Math.max(1,c.team.length)*(Math.abs(c.cm)>1?1:1.6),.4,1.6)*(1+.6*(c.up||0));
 const mates = c => c.grp?S.cos.filter(x=>x!==c&&x.grp===c.grp):[], partner = c => {const m=mates(c);return m.find(x=>x.t==='Software')||m[0]};
 const joinQ = c => {const n=mates(c).length;return n?Math.min(.11,.05+.02*n):0};
-const teamQ = c => .82+.045*avgSk(c)+(c.qb||0)+joinQ(c)+(c.t==='Service'&&okServ(c.k)?.03:0)+(c.arc?.07:0)+(c.k==='hero'?heroQ():0);
+const teamQ = c => .82+.045*avgSk(c)+(c.qb||0)+joinQ(c)+(c.t==='Service'&&skServ(c.k)?.03:0)+(c.arc?.07:0)+(c.k==='hero'?heroQ():0);
 const lvls = p => sum(Object.values(p.lv||{}),x=>x);
 const fairOf = p => p.F*(1+.06*lvls(p));
 const prodQ = (c,p) => teamQ(c)+(p.own?-.1+sum(Object.entries(p.lv),([b,n])=>n*(c.want?.includes(b)?.13:.065))+(p.base||0):0)-(p.copied?.12:0);
