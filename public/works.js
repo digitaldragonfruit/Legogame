@@ -60,7 +60,7 @@ A.pjbid = id => {const c=S.co,j=(c.pj||[]).find(j=>j.id==id),p=j&&pjP(c,j);if(!p
  const eff=b*(1-cl((prodQ(c,p)-1)*.35,-.1,.12)-(m===2?.04:0)),rb=c.riv.length?any(c.riv).n:'Somebody else';if(eff>j.low)return sheet('say','You didn’t get it',`${rb} asked for ${usd(j.low)}. You asked for ${usd(b)}.`);
  const up=Math.round(b*.3);c.funds+=up-extra;c.cons.push({b:j.who,p:p.id,n:j.n,left:j.n,price:b/j.n,up:30,due:S.day+j.days,pj:j.t,mix:m});headline(c.n+' will build '+low1(j.t),j.who+' opened the envelopes this morning.');
  sheet('say','You won it',`The next lowest bid was ${usd(j.low)}. They paid ${usd(up)} up front, and everything is due in ${pl(j.days,'day')}. You can see it in Contracts.`,'OK','close','g')};
-const fixUp = () => (S.fixd||0)>=S.day, fixCut = () => facts('bricks').some(c=>c.live&&!c.out)?.5:1;
+const fixUp = () => (S.fixd||0)>=S.day, fixCut = () => bCut();
 // A fire or an earthquake means everybody needs bricks for a while
 for(const e of EVENTS.filter(e=>/^Fire on|earthquake/.test(e.t))){const f=e.f;e.f=o=>{f?.(o);S.fixd=S.day+6}}
 const bricksDay = c => {c.pj=(c.pj||[]).filter(j=>j.end>S.day&&pjP(c,j));if(c.pj.length<3&&Math.random()<(c.pj.length?.3:.55))newProj(c);if(wkMgd(c)&&c.pj.length&&c.cons.length<2&&Math.random()<.4){const j=c.pj.shift();c.cons.push({b:j.who,p:j.p,n:j.n,left:j.n,price:j.low*.97/j.n,up:0,due:S.day+j.days,pj:j.t,mix:1})}};
