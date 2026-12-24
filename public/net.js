@@ -138,9 +138,19 @@ SH.send = () => {const l=them();if(!l.some(p=>p.id===D.st))D.st=l[0]?.id;D.sm??=
 
 /* learning takes the days it says, and you can only learn so much in a day */
 const LESSON = {Hardworking:3,Debate:2,Intelligence:3,Pet:2,Cooking:2,Medical:2,Farming:2,Flying:2};
-if(ONLINE){SH.train = k => {const c=trainFee(k),n=LESSON[k]||1,d=S.les?.[k]||0,lim=(k==='Athleticism'?2:1)+(offToday()?1:0),used=S.lsd===S.day?S.lsn:0,no=S.skills[k]>=16?'You can’t get any better than this.':!S.food?'You’re too hungry to learn anything today.':used>=lim||used&&k!=='Athleticism'&&!offToday()?'You already learned something today. Come back tomorrow.':'';
-  return `<h2>Work on ${k}</h2><p>You’re at level ${S.skills[k]}. ${HOW[k]}.</p>${n>1?kv('Days done',d+' of '+n):''}${no?`<p class="warn in">${no}</p>`:btn((n>1&&d+1<n?'I did it today':'I did it. Add a level')+(c?', '+usd(c):''),'lvl|'+k+'|'+c,'g')}`};
- const lvl0=A.lvl;A.lvl = (k,c) => {const n=LESSON[k]||1,f=()=>{S.lsn=S.lsd===S.day?S.lsn+1:1;S.lsd=S.day;S.les??={};S.les[k]=(S.les[k]||0)+1;if(S.les[k]<n){U.sheet=null;return banner('me',`${k}: ${S.les[k]} of ${n} days`,'Keep going tomorrow','open|me')}S.les[k]=0;lvl0(k,0)};+c?pay(+c,k+' training',f):f()}}
+// What the library teaches, and how many days of study each level takes there
+const LIB = {Intelligence:3,Debate:2,Farming:1,Flying:2,Hardworking:2,Medical:2,'Money managing':2,Pet:2,Technology:2};
+// Seconds of the day that one study session takes
+const STUDY = 120;
+// One day of study in lesson days, so days at the library and days of practice add up to the same level
+const libDay = k => (LESSON[k]||1)/LIB[k], libLeft = k => Math.max(1,Math.ceil((LIB[k]*(1-(S.les?.[k]||0)/(LESSON[k]||1)))));
+const noLearn = k => {const lim=(k==='Athleticism'?2:1)+(offToday()?1:0),used=S.lsd===S.day?S.lsn:0;return S.skills[k]>=16?'You can’t get any better than this.':!S.food?'You’re too hungry to learn anything today.':used>=lim||used&&k!=='Athleticism'&&!offToday()?'You already learned something today. Come back tomorrow.':''};
+if(ONLINE){SH.train = k => {const c=trainFee(k),n=LESSON[k]||1,d=S.les?.[k]||0,no=noLearn(k);
+  return `<h2>Work on ${k}</h2><p>You’re at level ${S.skills[k]}. ${HOW[k]}.</p>${n>1?kv('Days done',d+' of '+n):d?kv('Already learned','Half of it'):''}${no?`<p class="warn in">${no}</p>`:btn((d+1<n?'I did it today':'I did it. Add a level')+(c?', '+usd(c):''),'lvl|'+k+'|'+c,'g')}`};
+ const lvl0=A.lvl;A.lvl = (k,c,lib) => {const n=LESSON[k]||1,f=()=>{S.lsn=S.lsd===S.day?S.lsn+1:1;S.lsd=S.day;S.les??={};S.les[k]=(S.les[k]||0)+(lib?libDay(k):1);if(lib)passT(STUDY);if(S.les[k]<n){U.sheet=null;return banner('me',lib?`${k}: ${pl(libLeft(k),'more day')} of studying`:`${k}: ${S.les[k]} of ${n} days`,'Keep going tomorrow','open|me')}S.les[k]-=n;lvl0(k,0)};+c?pay(+c,k+' training',f):f()};
+ A.study = () => {D.st='';sheet('study')};A.stpick = k => {D.st=k};
+ SH.study = () => {const k=D.st,day=Object.keys(LIB).map(noLearn).every(x=>x)?noLearn('Intelligence'):'',no=day||(k?noLearn(k):'');
+  return `<h2>What do you want to study?</h2><p>Pick a subject, then put your minifigure in a reading spot. ${NET.many()?'Leave it there for 2 minutes. The clock is shared, so it won’t skip ahead.':'A study session skips the clock ahead 2 minutes.'} You can do one a day.</p>${day?`<p class="warn in">${day}</p>`:''}${Object.keys(LIB).map(s=>opt(k===s,'stpick|'+s,s,'Level '+S.skills[s],S.skills[s]>=16?'Finished':pl(libLeft(s),'day')+(S.les?.[s]?' left':''),!!noLearn(s))).join('')}${day?'':no?`<p class="warn in">${no}</p>`:btn(k?'Study '+k+' for 2 minutes':'Pick a subject first',k?`lvl|${k}|0|1`:'','g',!k)}`}}
 
 /* the Party app */
 const secs = n => n<90?'Here now':n<3600?`Away for ${pl(Math.round(n/60),'minute')}`:'Away';
