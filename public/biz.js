@@ -129,7 +129,7 @@ function rentDay(c,o){
 /* Making deals. Two numbers go back and forth until somebody says yes or walks out. */
 const negVal = (g,t=1) => g.k==='con'?g.n*D.na*(D.nb/100+(1-D.nb/100)*.92):(+D.na||0)+(+D.nb||0)*g.N*.82*t;
 const negScore = g => g.k==='con'?D.na*(1+D.nb/100*.15):negVal(g,g.trust);
-const negLim = g => {const m=1+.03*M().deal,d=S.skills.Debate;return g.k==='con'?g.V*[.9,.96,1.01,1.05][Math.min(3,g.r)]*(2-m)*(1+.012*d):g.V*[1.12,1.02,.95,.9][Math.min(3,g.r)]*m*(1-.012*Math.min(12,d))};
+const negLim = g => {const m=1+.03*M().deal-.08*cityEase(),d=S.skills.Debate;return g.k==='con'?g.V*[.9,.96,1.01,1.05][Math.min(3,g.r)]*(2-m)*(1+.012*d):g.V*[1.12,1.02,.95,.9][Math.min(3,g.r)]*m*(1-.012*Math.min(12,d))};
 const startNeg = g => {g.r=0;U.neg=g;D.na=round5(g.ask[0]);D.nb=g.k==='con'?g.ask[1]:round5(g.ask[1]);g.ask=[D.na,D.nb];sheet('neg')};
 LIVE.neg = () => {const g=U.neg;return g?`Worth about <b>${usd(negVal(g))}</b> today${g.k==='con'?'. '+g.n+' for '+usd(D.na)+' each':', if you sell about '+Math.max(1,Math.round(g.N))+' in 20 days'}`:''};
 SH.neg = () => {const g=U.neg;return `<h2>${esc(g.title)}</h2><p class="sm">${esc(g.who)}${g.r?'. Round '+(g.r+1)+' of 4':''}</p><div class="chat">${g.line}</div>${g.info?sm(g.info):''}<label for="na">${g.la}</label>${num('na',Math.max(1,round5(g.ask[0]*.05)),'neg',g.la)}<label for="nb">${g.lb}</label>${num('nb',g.k==='con'?5:Math.max(1,round5(g.ask[1]*.1)),'neg',g.lb)}<div class="card key">${live('neg')}</div>${btn(g.r?'Send this offer':'Make an offer','negsend','b')}${btn('Take their deal, '+usd(g.ask[0])+(g.k==='con'?' each with '+g.ask[1]+'% up front':' plus '+usd(g.ask[1])+' a sale'),'negtake','w')}`};

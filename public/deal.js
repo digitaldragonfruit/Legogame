@@ -6,24 +6,28 @@ const DEALS = {};
 const unitT = (g,n) => g.u==='%'?n+'%':g.u==='days'?pl(n,'day'):usd(n)+(g.u||''), rnU = (g,n) => g.u==='%'||g.u==='days'?Math.max(1,Math.round(n)):round5(n);
 const dirOf = g => g.buy?1:-1;
 // How far somebody will move, as a share of the price. Being liked, being good at Debate and an easier game all help.
-const flexOf = lk => cl(.03+.1*lk/100+.007*Math.min(12,S.skills.Debate)+rnd(0,.05)-M().deal*.02,.01,.26);
+const flexOf = lk => cl(.01+.14*lk/100+.007*Math.min(12,S.skills.Debate)+rnd(0,.05)-M().deal*.02,.01,.26);
+// How much easier or harder a push is, because of how much they like you
+const easeOf = lk => lk>=80?2:lk>=60?1:lk<20?-2:lk<40?-1:0;
+// Companies, sellers and rivals go by what the city thinks of you, from -1 to 1
+const cityEase = () => cl((S.love||0)/100,-1,1), cityRoll = () => S.love>=60?2:S.love>=25?1:S.love<=-60?-2:S.love<=-25?-1:0;
 const mayTalk = key => !((S.dlx?.[key]||0)>S.day), noTalk = key => sm('They won’t talk about it for '+pl(S.dlx[key]-S.day,'more day')+'.');
 const startDeal = g => {
- S.dls??={};S.dlx??={};if(!mayTalk(g.key))return sheet('say','They don’t want to talk','They’re still annoyed. Try again in '+pl(S.dlx[g.key]-S.day,'day')+'.');
+ g.lk=likeN(g.lk); S.dls??={};S.dlx??={};if(!mayTalk(g.key))return sheet('say','They don’t want to talk','They’re still annoyed. Try again in '+pl(S.dlx[g.key]-S.day,'day')+'.');
  const old=S.dls[g.key];
  // Leaving and coming back the same day carries on where you left off
  if(old&&old.d===S.day&&old.k===g.k){const f=g.post/old.post;Object.assign(g,{lim:old.lim*f,ask:rnU(g,old.ask*f),r:old.r,cool:old.cool,pushed:old.pushed,line:old.line})}
  else{g.ask=rnU(g,g.ask??g.post);g.lim??=g.post*(1-dirOf(g)*flexOf(g.lk));if(dirOf(g)*(g.ask-g.lim)<0)g.lim=g.ask;g.r=0;g.cool=50+g.lk*.45;g.pushed=0;g.line??='“What did you have in mind?”'}
  g.d=S.day;S.dls[g.key]=g;U.dl=g;U.dlp=0;D.dn=g.ask;sheet('deal')};
 const dlX = g => rnU(g,Math.max(0,+D.dn||0)), dlFar = (g,x) => dirOf(g)*(g.post-x)/Math.max(1,g.post);
-const pushN = (g,x) => Math.max(2,2+Math.ceil(dlFar(g,x)/.07-.001)-(g.lk>=70?1:g.lk<30?-1:0)-(S.skills.Debate>=8?1:0)+M().deal);
+const pushN = (g,x) => Math.max(2,2+Math.ceil(dlFar(g,x)/.07-.001)-easeOf(g.lk)-(S.skills.Debate>=8?1:0)+M().deal);
 // Raising a renter's price uses the asking-price chart from the wall: [they agree, meet in the middle, leave]
-const pushRow = (g,x) => {const r=rentRow(Math.round(x/g.base*100)),b=g.lk>=70?1:g.lk<30?-1:0,a=cl(r[1]+b,0,6),m=cl(r[2],0,6-a);return [a,m,6-a-m]};
+const pushRow = (g,x) => {const r=rentRow(Math.round(x/g.base*100)),b=cl(easeOf(g.lk),-1,1),a=cl(r[1]+b,0,6),m=cl(r[2],0,6-a);return [a,m,6-a-m]};
 LIVE.dl = () => {const g=U.dl;if(!g)return '';const x=dlX(g),f=Math.round(Math.abs(dlFar(g,x))*100),better=dlFar(g,x)>0;
  const say=!better||!f?`That’s ${x===rnU(g,g.post)?'the same as':'worse for you than'} the starting price.`:`That’s ${f}% ${g.buy?'under':'over'} the starting price.`;
  if(g.pushed)return say;if(g.chart){const r=pushRow(g,x);return `${say} If you push: ${r[0]} in 6 they agree, ${r[1]} in 6 you meet in the middle, ${r[2]} in 6 they leave.`}
  const n=pushN(g,x);return `${say} ${n>6?'Pushing won’t get you this much.':'If you push: '+low1(rollUp(n))+'.'}`};
-SH.deal = () => {const g=U.dl;if(!g)return '';return `<div class="aph">${face({sd:g.sd??seedOf(g.who)},'lg')}<div><h2>${esc(g.title)}</h2><p class="sm">${esc(g.who)}${g.sub?'. '+esc(g.sub):''}</p></div></div><div class="chat">${g.line}</div>${kv(g.buy?'They want':'They’re offering',unitT(g,g.ask))}<label for="dn">Your offer${g.u==='%'?', in percent':g.u==='days'?', in days':''}</label>${num('dn',g.u==='%'||g.u==='days'?1:Math.max(1,round5(g.post*.05)),'dl','Your offer')}${live('dl')}${U.dlp&&!g.pushed?`<p style="margin-top:12px;font-weight:600">Say it like you mean it, then roll.</p>${dice('dlpush')}${btn('Go back to talking','dlback','w')}`:`${btn('Offer this','dlsend','b')}${g.pushed?'':btn('Push hard, with a die','dlgo','r')}${btn(`Take ${unitT(g,g.ask)}`,'dltake','w')}`}`};
+SH.deal = () => {const g=U.dl;if(!g)return '';return `<div class="aph">${face({sd:g.sd??seedOf(g.who),ph:g.ph,fm:g.lk},'lg')}<div><h2>${esc(g.title)}</h2><p class="sm">${esc(g.who)}${g.sub?'. '+esc(g.sub):''}</p></div></div><div class="chat">${g.line}</div>${g.lk>=60?sm('They like you, so this is easier.'):g.lk<40?sm('They don’t like you, so this is harder.'):''}${kv(g.buy?'They want':'They’re offering',unitT(g,g.ask))}<label for="dn">Your offer${g.u==='%'?', in percent':g.u==='days'?', in days':''}</label>${num('dn',g.u==='%'||g.u==='days'?1:Math.max(1,round5(g.post*.05)),'dl','Your offer')}${live('dl')}${U.dlp&&!g.pushed?`<p style="margin-top:12px;font-weight:600">Say it like you mean it, then roll.</p>${dice('dlpush')}${btn('Go back to talking','dlback','w')}`:`${btn('Offer this','dlsend','b')}${g.pushed?'':btn('Push hard, with a die','dlgo','r')}${btn(`Take ${unitT(g,g.ask)}`,'dltake','w')}`}`};
 const dealDone = (g,x) => {U.dl=null;delete S.dls[g.key];DEALS[g.k].done(g,x)};
 const dealWalk = (g,why) => {U.dl=null;delete S.dls[g.key];S.dlx[g.key]=S.day+3;sheet('say',why||'They walked away','You asked for too much. They’ll talk again in 3 days.');DEALS[g.k].walk?.(g)};
 const LINES = {near:['“We’re close. Meet me here.”','“I like where this is going. How about this?”','“Almost. Do this and we shake hands.”'],far:['“You can’t be serious.”','“No. But I can do this.”','“I have bills too, you know.”'],mad:['“You’re wasting my time.”','“Careful. I’m about done with this.”'],last:['“This is my last number.”']};
@@ -51,7 +55,7 @@ const TRAITS = {
 const DULL = {why:['“The place closed down.”','“I wanted something closer to home.”','“They cut everybody’s hours.”','“It was just time to move on.”','“My boss and I didn’t always agree, but it ended fine.”'],best:['“I show up. I do the work.”','“I’m pretty normal, honestly.”','“I learn fast.”','“I’m good with people, I guess.”']};
 const traitOf = (job,x,k) => x[k]?TRAITS[job][k][x[k]]:null;
 // About a third have a perk and a quarter have a flaw. Flawed people ask for less, special people for more.
-const giveTraits = (job,x) => {if(Math.random()<.36)x.perk=any(Object.keys(TRAITS[job].perk));if(Math.random()<.25)x.flaw=any(Object.keys(TRAITS[job].flaw));x.lk=ri(35,65);x.says={why:x.flaw?TRAITS[job].flaw[x.flaw][1]:any(DULL.why),best:x.perk?TRAITS[job].perk[x.perk][1]:any(DULL.best)};x.asked=[];return x};
+const giveTraits = (job,x) => {if(Math.random()<.36)x.perk=any(Object.keys(TRAITS[job].perk));if(Math.random()<.25)x.flaw=any(Object.keys(TRAITS[job].flaw));x.lk=ri(...LIKE0);x.says={why:x.flaw?TRAITS[job].flaw[x.flaw][1]:any(DULL.why),best:x.perk?TRAITS[job].perk[x.perk][1]:any(DULL.best)};x.asked=[];return x};
 const traitPay = x => (x.perk?1.15:1)*(x.flaw?.86:1);
 const newName = used => {let n;do n=any(FN)+' '+any(LN);while(used?.includes(n)&&Math.random()<.95);return n};
 const QS = {why:'Why did you leave your last job?',best:'What are you best at?'};
