@@ -16,11 +16,15 @@ const fairOf = p => p.F*(1+.06*lvls(p));
 const prodQ = (c,p) => teamQ(c)+(p.own?-.1+sum(Object.entries(p.lv),([b,n])=>n*(c.want?.includes(b)?.13:.065))+(p.base||0):0)-(p.copied?.12:0);
 const wage = c => sum(c.team,w=>w.pay)*(c.t==='Service'?1+(c.up||0)*.6:1)+(c.mgr?600:0)+(c.hm?HMPAY:0)+(c.prods||[]).filter(p=>p.pm).length*450;
 const avgProfit = c => c.hist.length?sum(c.hist.slice(-7),x=>x)/Math.min(7,c.hist.length):0;
+// What a week usually makes. A company's first good day doesn't count as a whole week
+const steady = c => c.hist.length?sum(c.hist.slice(-7),x=>x)/cl(c.hist.length,5,7):0;
 const coVal = (c=S.co) => {if(!c)return 0;if(c.t==='Corp')return c.priv?c.val:S.px[c.k].at(-1)*STK.find(s=>s[0]===c.k)[2];
- if(c.t==='Investing')return Math.max(5000,20*Math.max(0,avgProfit(c))+Math.max(0,c.funds-(c.iv.owe||0)));
- if(c.t==='Rental')return Math.max(5000,c.funds+rentItems(c).reduce((t,x)=>t+x.cost,0)+5*Math.max(0,avgProfit(c)));
- return Math.max(10000,Math.round((20*Math.max(300,avgProfit(c))+Math.max(0,c.funds)+sum((c.prods||[]).filter(p=>p.own),p=>5000*(1+lvls(p)))+(c.suit?.3*suitSpent(c.suit):0))/1000)*1000)};
-const rentItems = c => [...S.veh.map((v,i)=>({kind:'veh',i,on:v.rent===c.id,n:VEH[v.i][0],cost:VEH[v.i][1],r:.1,ch:.5,lose:.05})),...S.pets.map((p,i)=>({kind:'pets',i,on:p.rent===c.id,n:PETS[p.i][0],cost:PETS[p.i][1],r:.1,ch:.333,lose:.022}))].filter(x=>x.on);
+ if(c.t==='Investing')return Math.max(0,20*Math.max(0,steady(c))+c.funds-(c.iv.owe||0));
+ if(c.t==='Rental')return Math.max(0,c.funds+5*Math.max(0,steady(c)));
+ return Math.max(0,Math.round((20*Math.max(0,steady(c))+150*Math.max(0,c.pop[0]-10)+c.funds+.5*(c.whc||0)+sum((c.prods||[]).filter(p=>p.own),p=>5000*(1+lvls(p)))+(c.suit?.3*suitSpent(c.suit):0))/1000)*1000)};
+// Investors will pay a little for a good idea, even before it makes money
+const askVal = c => c.t==='Corp'?coVal(c):Math.max(10000,coVal(c));
+const rentItems = c => [...S.veh.map((v,i)=>({kind:'veh',i,on:v.rent===c.id,n:VEH[v.i][0],cost:VEH[v.i][1],r:.1,ch:.5,lose:.05})),...S.pets.map((p,i)=>({kind:'pets',i,on:p.rent===c.id,n:PETS[p.i][0],cost:PETS[p.i][1],r:.1,ch:.333,lose:.022})),...(c.arms||[]).map((n,i)=>({kind:'arms',i,on:1,n,cost:WEAPONS[n][0],r:.15,ch:.333,lose:.05}))].filter(x=>x.on);
 const newWorker = c => {const top=3+Math.floor((c.pop[0]||0)/14),sk=cl(ri(1,top),1,10),b=c.t==='Service'?kd(c).pay:c.t==='Software'?190:c.t==='Corp'?c.pay0:300;return {n:any(PEOPLE.filter(n=>!c.team.some(w=>w.n===n)&&!(c.cand||[]).some(w=>w.n===n)).concat(c.team.length>18?['New hire']:[])),sk,mood:60,pay:round5(b*(.7+.12*sk))}};
 const newRival = (c,big) => {const fo=FOE[c.k];if(!big&&fo&&!c.riv.some(r=>r.n===fo)&&!isCEO(fo)&&c.t!=='Corp'&&!(fo==='Stark Industries'&&S.stark==='after')){const st=fo==='Stark Industries',r={n:fo,who:'solid',city:1,big:0,s:st?1.35:1.05,st:st?999:40,pr:st?.92:rnd(.92,1.05),q:st?1.12:1.03,war:0};c.riv.push(r);return r}const n=RNAMES.filter(x=>!c.dead.includes(x)&&!c.riv.some(r=>r.n===x));if(!n.length)return null;const r={n:big?any(['Lex Industries','Hammer Global','Mega Block Corp.'].filter(x=>!c.riv.some(r=>r.n===x))):any(n),who:big?'solid':any(Object.keys(WHO)),big:big?1:0,s:big?2.4:rnd(.5,1.05),st:big?60:ri(3,7),pr:big?.66:rnd(.85,1.12),q:rnd(.92,1.08),war:big?1:0};if(!r.n)return null;c.riv.push(r);return r};
 /* Three kinds of customers look at price, quality and fame differently. */
@@ -44,7 +48,7 @@ function newChoices(c){
  const who=kind==='Service'?c.team.map(w=>w.n):kind==='Software'?c.progs.filter(p=>p.live).map(p=>p.n):c.prods.filter(p=>p.on&&!p.pm).map(p=>p.n),used=[];
  for(const n of who.slice(0,8)){let i;do i=any(sm);while(used.includes(i)&&used.length<sm.length);used.push(i);c.small.push({i,who:n})}}
 const lateNews = (c,o) => {const now=c.later.filter(x=>x.d<=S.day);c.later=c.later.filter(x=>x.d>S.day);for(const x of now)if(Math.random()<x.L[0]&&!(c.ceo&&((x.L[3].f||0)<0||(x.L[3].p||0)<0))){effect(c,x.L[3],x.who);mail(c.n,'business',fill(x.L[1],c,x.who),fill(x.L[2],c,x.who)+(x.L[3].f?`\n\n${x.L[3].f<0?'It cost':'You made'} ${usd(Math.abs(x.L[3].f))}.`:''),[['Open the company','co|'+c.id]])}};
-function endCo(c,why){S.cos=S.cos.filter(x=>x!==c);S.veh.forEach(v=>{if(v.rent===c.id)v.rent=0});S.pets.forEach(v=>{if(v.rent===c.id)v.rent=0});headline(c.n+' goes out of business','The bank took what was left.');mail('New Bricktrons Bank','bank',c.n+' is closed',why)}
+function endCo(c,why){gone(c);headline(c.n+' goes out of business','The bank took what was left.');mail('New Bricktrons Bank','bank',c.n+' is closed',why)}
 /* one company, one day */
 function coDay(c,o){
  if(!c.live)return;const m=M();if(c.t==='Corp')return corpDay(c,o);
@@ -55,7 +59,7 @@ function coDay(c,o){
  if(!S.cos.includes(c))return;
  c.cm=0;if(c.qd>0&&--c.qd===0)c.qb=0;if(c.mxd>0&&--c.mxd===0)c.mx=1;
  c.hist.push(Math.round(c.rep?.profit||0));if(c.hist.length>14)c.hist.shift();
- if(c.pub){const v=coVal(c)/1000;c.pub.px.push(Math.round(v*rnd(.96,1.05)));if(c.pub.px.length>8)c.pub.px.shift()}
+ if(c.pub){const v=coVal(c)/1000;c.pub.px.push(Math.max(1,Math.round(v*rnd(.96,1.05))));if(c.pub.px.length>8)c.pub.px.shift()}
  if(c.pub&&voted(c)){}
  if((c.out||c.own<100)&&c.rep?.profit>0){const y=Math.round(c.rep.profit*.6);c.funds-=y;tx('Your share of '+c.n,y*c.own/100)}
  for(const w of c.team||[]){w.mood=cl(w.mood+(w.mood>55?-1:.6)*(m.start>1&&w.mood>55?1.3:1),0,100);if(w.mood<22&&c.team.length>1&&Math.random()<.3){c.team=c.team.filter(x=>x!==w);mail(w.n,'business','I quit','I’ve had enough. Good luck with '+c.n+'.')}}
@@ -63,7 +67,7 @@ function coDay(c,o){
  if(c.funds<-6000-.5*Math.max(0,avgProfit(c)))return endCo(c,'The company ran out of money and couldn’t pay its bills, so we’ve shut it down.');
  if(c.own<=50&&!c.out&&!c.board&&avgProfit(c)<0&&Math.random()<.35){c.board=1;mail(c.inv[0]?.n||'The owners','business','We need to talk about '+c.n,'I put real money into this company and the numbers aren’t good. Come to a meeting at Dunder Mifflin.',[['See Owners','co|'+c.id+'|owners']])}
  if(c.ceo){c.pop[0]=Math.min(100,c.pop[0]+.6);(c.team||[]).forEach(w=>w.mood=Math.max(60,w.mood));c.quiet=0}else if(c.mgr){c.pop[0]=Math.min(100,c.pop[0]+.15);c.team.forEach(w=>w.mood=Math.min(100,w.mood+.5))}
- staffDay(c,o);newCand(c);newChoices(c)}
+ hedgeDay(c);staffDay(c,o);newCand(c);newChoices(c)}
 function fade(c){const m=M(),sv=c.t==='Service';let g=[0,0,0];for(const a of c.ads){const x=ALLADS[a];g[x[3]||0]+=x[2]}const l=LOCS[c.loc||0];g[0]+=l[2]*.35;
  if(sum(g,x=>x)>=1.9)c.quiet=0;else c.quiet=Math.min(5,c.quiet+(g[0]?0:1));
  for(let a=0;a<3;a++)c.pop[a]=cl((c.pop[a]+g[a]*1.6*45/(45+c.pop[a]))*(1-Math.min(.5,[.02,.03,.05,.09,.14,.2][c.quiet]*m.fade*(sv?1.15:1))),a?0:1,100)}
@@ -78,8 +82,8 @@ function sellDay(c,o){
  }else{
   wkPre(c);matDeal(c,o);batDay(c,o);c.short=0;
   let left=W*(c.bat?.5:1);const F1=2800;
-  for(const x of [...c.cons]){const p=c.prods.find(p=>p.id===x.p);if(!p)continue;const b=Math.min(p.built||0,x.left);if(b){p.built-=b;x.left-=b;rev+=b*x.price*(1-x.up/100);sold+=b}
-   const n=Math.min(x.left,left*.75*F1/p.F+(x.part||0)),w=Math.floor(n),f=canMake(c,p,w);if(f<w)c.short+=w-f;x.part=f<w?0:n-w;left-=f*p.F/F1;x.left-=f;rev+=f*x.price*(1-x.up/100);sold+=f;mat+=useMat(c,f*mfOf(c,p));roy+=f*(p.roy||0);p.last=f+b;
+  for(const x of [...c.cons]){const p=c.prods.find(p=>p.id===x.p);if(!p)continue;const b=Math.min(p.built||0,x.left);if(b){p.built-=b;x.left-=b;rev+=b*x.price*(1-x.up/100)*warF(x.b);sold+=b}
+   const n=Math.min(x.left,left*.75*F1/p.F+(x.part||0)),w=Math.floor(n),f=canMake(c,p,w);if(f<w)c.short+=w-f;x.part=f<w?0:n-w;left-=f*p.F/F1;x.left-=f;rev+=f*x.price*(1-x.up/100)*warF(x.b);sold+=f;mat+=useMat(c,f*mfOf(c,p));roy+=f*(p.roy||0);p.last=f+b;
    if(x.left<=0){c.cons.splice(c.cons.indexOf(x),1);c.pop[0]=Math.min(100,c.pop[0]+4);c.trust=(c.trust||0)+1;wkDone(c,x);mail(x.b,'business','Everything arrived',`All ${x.n} came on time. We’ll remember that.`,[['Open the company','co|'+c.id]])}
    else if(S.day>=x.due){const pen=Math.round(x.left*x.price*(.25+x.up/100));c.cons.splice(c.cons.indexOf(x),1);c.pop[0]*=.85;c.funds-=pen;c.trust=(c.trust||0)-2;mail(x.b,'business','You missed the deadline',`${x.left} of ${x.n} never came. The contract is over and you owe ${usd(pen)}, including what we paid up front.`,[['Open the company','co|'+c.id]])}}
   const civ=c.prods.filter(p=>p.on&&!p.big);const ds=civ.map((p,i)=>{let w=0;const q=prodQ(c,p)*(p.fresh>0?1.12:1),r=p.price/fairOf(p);for(let a=0;a<=c.reach;a++){const [s,aw]=shareOf(c,r,q,a,p.lock);w+=12*F1/p.F*m.mkt*fameMul(c)*wkDem(c,p)*(c.k==='weapons'?S.stark==='after'?1.35:.95:1)*area[a]*rnd(.8,1.2)*aw*s/(1+.5*i)}if(p.fresh>0)p.fresh--;return [p,w,q,r]});
@@ -124,7 +128,7 @@ function investDay(c,o){
  if(v.lie&&Math.random()<.2){v.look=(v.look||0)+1;if(v.look>=3){v.look=0;v.rep=Math.max(0,v.rep-50);v.lie=0;headline(c.n+' lied to its investors','The money didn’t come from where they said.');mail('Daily Bugle','news','Your books didn’t add up','You told people the money came from somewhere it didn’t. Your reputation is ruined.')}}
  report(c,g,cost,0,0,0);c.rs=[v.rep>25?'“My cousin doubled her savings there.”':v.rep>4?'“They paid me back on time.”':'“I don’t know them well enough.”']}
 function rentDay(c,o){
- let rev=0,n=0;fade(c);const it=rentItems(c),ad=c.ads.length>0;for(const x of [...it].reverse()){if(Math.random()<x.ch*(ad?1:.55)*M().mkt){n++;rev+=x.cost*x.r;if(Math.random()<x.lose){S[x.kind].splice(x.i,1);mail(c.n,'business','The '+x.n+' never came back','The renter gave a fake name. It’s gone.')}}}
+ let rev=0,n=0;fade(c);const it=rentItems(c),ad=c.ads.length>0;for(const x of [...it].reverse()){if(Math.random()<x.ch*(ad?1:.55)*M().mkt){n++;rev+=x.cost*x.r;if(Math.random()<x.lose){(x.kind==='arms'?c.arms:S[x.kind]).splice(x.i,1);mail(c.n,'business','The '+x.n+' never came back','The renter gave a fake name. It’s gone.')}}}
  report(c,rev,[['Ads',sum(c.ads,a=>ALLADS[a][1])],['Parking and care',40*it.length]],n,it.length,0);c.rs=n?['“Clean, and it started right away.”']:['“Do they rent anything good?”']}
 /* Making deals. Two numbers go back and forth until somebody says yes or walks out. */
 const negVal = (g,t=1) => g.k==='con'?g.n*D.na*(D.nb/100+(1-D.nb/100)*.92):(+D.na||0)+(+D.nb||0)*g.N*.82*t;

@@ -2,7 +2,7 @@
 // Game state and the small helpers every screen uses.
 const SKILLS = {Hardworking:5,Social:3,Debate:4,'Money managing':2,Fighting:2,Aiming:1,Technology:3,Intelligence:2,Athleticism:2,Photography:1,Pet:1,Organization:2,Cooking:1,Medical:0,Acting:1,Farming:1,Flying:0};
 const pick = (n,m) => {const a=[...Array(m).keys()];return Array.from({length:n},()=>a.splice(Math.floor(Math.random()*a.length),1)[0])};
-const fresh = () => ({...fresh4(),day:14,night:0,left:250,run:1,bank:18400,sleep:'Boutique Hotel',at:'bar',apps:['bank','inbox','map','store','jobs','freelance','news','me','connect','property','garage','market','party'],
+const fresh = () => ({...fresh4(),day:14,night:0,left:250,run:1,bank:18400,sleep:'Boutique Hotel',at:'bar',apps:['bank','inbox','map','store','jobs','freelance','news','me','connect','property','garage','market','party','place'],
  skills:{...SKILLS},crim:0,crimes:[],stars:0,clean:0,hot:0,hotDays:0,gear:[],lic:[],own:{},px:Object.fromEntries(STK.map(s=>[s[0],[s[1]]])),props:[],loans:[],
  mode:'normal',heroes:1,danger:1,two:0,votes:0,cos:[],cases:[],cashOut:600,card:{},hideout:0,look:null,sale:[48,18,41,25,44,16,33],hag:{},deal:{},off:{},offers:[],
  veh:[],pets:[],scan:0,alerts:[],items:[],rob:{},heist:null,list:[0,4,9,17,27,30],fl:null,ask:{},tip:null,tips:[],paid:'',
@@ -52,8 +52,8 @@ const sheet = (n,...a) => {U.sheet=[n,...a]}, say = (...a) => sheet('say',...a);
 const need = (b,a) => {if(S.at===b){U.sheet=null;return true}sheet('walk',b,a);return false};
 const pay = (n,t,cb,l) => {if(S.apoc)return sheet('say','Money doesn’t work right now',NOMONEY,'Open Survive','open|apoc');payCb=cb;payL=l||t;sheet('pay',Math.round(n),t)};
 const isStk = c => c.t==='Corp'&&!c.priv;
-const worth = () => S.bank+sum(S.props,p=>MKT[p.i][1])+sum(S.veh.filter(v=>!v.rent),v=>VEH[v.i][1])+sum(S.pets,p=>PETS[p.i][1])+sum(Object.entries(S.own),([k,q])=>q*S.px[k].at(-1))+sum(S.cos.filter(c=>!isStk(c)),c=>coVal(c)*c.own/100)-sum(S.loans,l=>l.left);
-const startCase = c => {if(S.rat&&c.role==='accused'){mail('Your police contact','burner','We handled it',`The ${low1(c.title)} thing went away. Keep listening.`);return null}c={id:++S.nid,law:0,day:1,asked:0,...c};if(c.role==='accused'&&!c.suit&&!c.civil)raided(c);S.cases.push(c);U.kc=c.id;if(!has('court')){S.apps.push('court');dropId='court'}return c};
+const worth = () => S.bank+sum(S.props,p=>MKT[p.i][1])+sum(S.veh.filter(v=>!v.hired),v=>VEH[v.i][1])+sum(S.pets,p=>PETS[p.i][1])+sum(S.plots.filter(p=>p.own),p=>LAND[p.i][1])+sum(S.psh||[],p=>p.v)+sum(S.esc||[],e=>e.g.v)+sum(Object.entries(S.own),([k,q])=>q*S.px[k].at(-1))+sum(S.cos.filter(c=>!isStk(c)),c=>coVal(c)*c.own/100)-sum(S.loans,l=>l.left);
+const startCase = c => {if(S.rat&&c.role==='accused'){mail('Your police contact','burner','We handled it',`The ${low1(c.title)} thing went away. Keep listening.`);return null}if(perk('cop')&&c.role==='accused'&&!c.civil&&!c.suit&&!c.life&&c.jail<=5){S.extra.cop=0;mail('Your family at the station','inbox','Just this once',`We talked to them about the ${low1(c.title)} thing. There won’t be a case. We can’t do that again.`);return null}c={id:++S.nid,law:0,day:1,asked:0,...c};if(c.role==='accused'&&!c.suit&&!c.civil)raided(c);S.cases.push(c);U.kc=c.id;if(!has('court')){S.apps.push('court');dropId='court'}return c};
 const chance = k => {let n=cl(sum(k.ev,e=>e[1]),0,6);if(k.law===2)n=k.role==='accused'?Math.ceil(n/2):Math.min(6,n*2);if(k.role==='accused'&&n)n=cl(n+M().court,1,6);return n};
 const lawyer = (b,k) => k&&mail('Dana Whitlock, lawyer','court','I’ll represent you',b+'\n\nThe case is in your Courtroom app.',[['Open the case','kase|'+k.id]]);
 /* On the website several phones share one city. net.js fills these in. Everything here also works without it. */

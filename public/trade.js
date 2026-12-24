@@ -130,7 +130,7 @@ Manufacturing:[
  ['A blogger wants a free #.',[['Send one',{f:-150,p:1,L:[.2,'The blogger hated #','A million people watched it.',{p:-2.5}]}],['Don’t',{}]]],
  ['The team can build # faster by skipping tests.',[['Skip the tests',{c:.35,L:[.4,'# keeps breaking','Refunds are piling up.',{f:-2200,p:-2.5}]}],['Keep testing',{q:.02}]]],
  ['Customers want # in yellow.',[['Paint a batch',{f:-350,p:1.1}],['One color is enough',{p:-.2}]]],
- ['A worker has an idea for #.',[['Let them try',{f:-400,q:.05}],['Stick to the plan',{m:-4}]]],
+ ['A worker has an idea for #.',[['Let them try',{f:-400,q:.05}],['Stick to the plan',{all:-4}]]],
  ['A movie star wore # and spilled soup on it.',[['Send a new one for free',{f:-400,p:2}],['Send them the bill',{f:300,p:-1.2}]],'clothes'],
  ['The color of # comes off in the wash.',[['Take them all back',{f:-1100,p:.6}],['Call it “vintage”',{p:1,L:[.5,'Everybody’s laundry is pink','They know it was #.',{f:-1800,p:-3}]}]],'clothes'],
  ['A shop wants every size of #, even the tiny ones.',[['Make them all',{f:-500,p:1.8}],['Only the normal sizes',{p:-.3}]],'clothes'],
