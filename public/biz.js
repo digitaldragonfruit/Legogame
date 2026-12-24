@@ -141,7 +141,10 @@ function rentDay(c,o){
 const negVal = (g,t=1) => g.k==='con'?g.n*D.na*(D.nb/100+(1-D.nb/100)*.92):(+D.na||0)+(+D.nb||0)*g.N*.82*t;
 const negScore = g => g.k==='con'?D.na*(1+D.nb/100*.15):negVal(g,g.trust);
 const negLim = g => {const m=1+.03*M().deal-.08*cityEase(),d=S.skills.Debate;return g.k==='con'?g.V*[.9,.96,1.01,1.05][Math.min(3,g.r)]*(2-m)*(1+.012*d):g.V*[1.12,1.02,.95,.9][Math.min(3,g.r)]*m*(1-.012*Math.min(12,d))};
-const startNeg = g => {g.r=0;U.neg=g;D.na=round5(g.ask[0]);D.nb=g.k==='con'?g.ask[1]:round5(g.ask[1]);g.ask=[D.na,D.nb];sheet('neg')};
+// Leaving and coming back the same day carries on where you left off
+const negKey = g => g.cid+'|'+g.key;
+const startNeg = g => {const old=S.negs?.[negKey(g)],on=old?.d===S.day;g.r=on?old.r:0;if(on){const f=g.V/old.V;g.ask=[old.ask[0]*f,g.k==='con'?old.ask[1]:old.ask[1]*f];g.line=old.line}U.neg=g;D.na=round5(g.ask[0]);D.nb=g.k==='con'?g.ask[1]:round5(g.ask[1]);g.ask=[D.na,D.nb];sheet('neg')};
+const negKeep = g => {S.negs??={};for(const k in S.negs)if(S.negs[k].d<S.day)delete S.negs[k];S.negs[negKey(g)]={d:S.day,r:g.r,ask:g.ask,line:g.line,V:g.V}};
 LIVE.neg = () => {const g=U.neg;return g?`Worth about <b>${usd(negVal(g))}</b> today${g.k==='con'?'. '+g.n+' for '+usd(D.na)+' each':', if you sell about '+Math.max(1,Math.round(g.N))+' in 20 days'}`:''};
 SH.neg = () => {const g=U.neg;return `<h2>${esc(g.title)}</h2><p class="sm">${esc(g.who)}${g.r?'. Round '+(g.r+1)+' of 4':''}</p><div class="chat">${g.line}</div>${g.info?sm(g.info):''}<label for="na">${g.la}</label>${num('na',Math.max(1,round5(g.ask[0]*.05)),'neg',g.la)}<label for="nb">${g.lb}</label>${num('nb',g.k==='con'?5:Math.max(1,round5(g.ask[1]*.1)),'neg',g.lb)}<div class="card key">${live('neg')}</div>${btn(g.r?'Send this offer':'Make an offer','negsend','b')}${btn('Take their deal, '+usd(g.ask[0])+(g.k==='con'?' each with '+g.ask[1]+'% up front':' plus '+usd(g.ask[1])+' a sale'),'negtake','w')}`};
 A.negtake = () => {const g=U.neg;D.na=g.ask[0];D.nb=g.ask[1];negWin(g)};
@@ -151,9 +154,9 @@ A.negsend = () => {const g=U.neg,s=negScore(g),l=negLim(g),sell=g.k==='con';D.na
  if(sell&&g.r>=3){A.negout();return sheet('say','They went with somebody else',`${g.rb} got the deal.`)}
  g.r++;const mv=.32+.02*Math.min(8,S.skills.Debate);g.ask=[0,1].map(i=>{const mine=i?+D.nb:+D.na;return sell&&i?Math.round(g.ask[1]+(mine-g.ask[1])*mv):round5(g.ask[i]+(mine-g.ask[i])*mv)});
  if(!sell){const v=g.ask[0]+g.ask[1]*g.N*.82*g.trust;if(v<l){const f=l/v;g.ask=g.ask.map(x=>round5(x*f))}}
- g.line=esc(any(sell?['We have a budget. Try this.','Closer. We can’t go that high.','Our general would laugh at that. Here’s ours.']:['Not enough. How about this?','We’re getting somewhere. Meet us here.','We put years into this. Try this.'])+(g.r===3?' This is our last round.':''))};
-A.negout = () => {const g=U.neg,c=S.cos.find(x=>x.id===g.cid);if(c){c.mad={...(c.mad||{}),[g.key]:S.day+3};if(g.k==='con')c.leads=c.leads.filter(l=>l.id!==g.lead)}U.neg=null;U.sheet=null};
-function negWin(g){const c=S.cos.find(x=>x.id===g.cid);const a=Math.round(+D.na),b=Math.round(+D.nb*100)/100;if(!c)return A.close();
+ g.line=esc(any(sell?['We have a budget. Try this.','Closer. We can’t go that high.','Our general would laugh at that. Here’s ours.']:['Not enough. How about this?','We’re getting somewhere. Meet us here.','We put years into this. Try this.'])+(g.r===3?' This is our last round.':''));negKeep(g)};
+A.negout = () => {const g=U.neg;delete S.negs?.[negKey(g)];const c=S.cos.find(x=>x.id===g.cid);if(c){c.mad={...(c.mad||{}),[g.key]:S.day+3};if(g.k==='con')c.leads=c.leads.filter(l=>l.id!==g.lead)}U.neg=null;U.sheet=null};
+function negWin(g){const c=S.cos.find(x=>x.id===g.cid);if(c&&(g.k==='con'||c.funds>=Math.round(+D.na)))delete S.negs?.[negKey(g)];const a=Math.round(+D.na),b=Math.round(+D.nb*100)/100;if(!c)return A.close();
  if(g.k==='con'){const up=Math.round(g.n*a*b/100);c.funds+=up;c.cons.push({b:g.who,p:g.pid,n:g.n,left:g.n,price:a,up:b,due:S.day+g.days});c.leads=c.leads.filter(l=>l.id!==g.lead);U.neg=null;if(g.m)S.danger=cl(S.danger+.3,0,10);headline(c.n+' lands a deal with '+g.who,`${g.n} of them, due in ${g.days} days.`);return sheet('say','Signed',`${g.n} for ${usd(a)} each, due in ${g.days} days.${up?' They paid '+usd(up)+' up front.':''}\n\nIf you’re late, you pay it back plus a penalty.`)}
  if(c.funds<a)return sheet('say','The company can’t pay that',`You need ${usd(a)} now. ${esc(c.n)} has ${usd(c.funds)}. Put money in, or offer less now and more for each sale.`,'Back to the deal','negback');
  c.funds-=a;U.neg=null;

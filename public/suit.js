@@ -9,7 +9,9 @@ const LIMS = {3:1.6,10:1.25};
 // The fewer there are in the world, the more people pay.
 // The first one anybody can own sells for the most, and other versions you've sold count a little too.
 const outN = m => (m.sold||0)+.3*sum(S.cos.find(c=>c.marks?.includes(m))?.marks||[],x=>x===m?0:x.sold||0);
-const markX = (m,more=0) => (m.broke?.75:1)*(LIMS[m.lim]||1)*cl(2*(1+outN(m)+more)**-.38,.6,2);
+// Only means something as long as people believe it
+const limX = m => m.broke?1:LIMS[m.lim]||1;
+const markX = (m,more=0) => (m.broke?.75:limX(m))*cl(2*(1+outN(m)+more)**-.38,.6,2);
 const markB = (c,m) => markC(c,m)*(SBUY[m.sell]||SBUY.mil)[0]*markX(m);
 const rareW = m => {const n=m.sold||0;return m.broke?'You broke your promise, so nobody trusts the number':n<1?'Nobody else has one':n<4?'Very rare':n<12?'Rare':n<30?'Some armies have a few':'Everybody has one'};
 const wantCls = v => {const r=v/(155000*suitF());return r>=2500?'S':r>=250?'A':r>=20?'B':r>=1?'C':''};
