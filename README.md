@@ -25,7 +25,7 @@ Then open http://localhost:8888. Games made this way are gone when you stop it.
 
 ## If a glitch breaks somebody's game
 
-A solo game keeps a copy of its last 5 mornings. On the phone: **Party app > Something broke**, then pick a morning. It shows a request number. `node dev/rescue.mjs ABCD-12-0` turns that number into the code to type in. Each code works once.
+A solo game keeps a copy of its last 5 mornings. Everybody can go back to one of them once per game. After that, or for a glitch, it takes a code. On the phone: **Party app > Go back in time > Something broke instead**, then pick a morning. It shows a request number. `node dev/rescue.mjs ABCD-12-0` turns that number into the code to type in. Each code works once.
 
 ## Where things are
 

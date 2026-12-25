@@ -219,3 +219,5 @@ p+.st{margin-top:8px}
 .hands{margin:8px 0 12px;padding-left:26px;line-height:1.6}
 /* the lever on the dividend page */
 .lever{position:relative;display:grid;grid-template-columns:1fr 1fr;background:#d3d5d9;border-radius:12px;padding:4px;margin:14px 0 10px}.lever:before{content:'';position:absolute;top:4px;bottom:4px;left:4px;width:calc(50% - 4px);background:#fff;border-radius:9px;box-shadow:0 2px 0 rgba(0,0,0,.18);transition:transform .15s}.lever.r:before{transform:translateX(100%)}.lever button{position:relative;min-height:46px;text-align:center;font-weight:600;font-size:15px;line-height:1.15;color:#5a5e66}.lever [aria-pressed=true]{color:var(--ink)}
+.jail p.sm{color:#c9ccd1}
+.jail .chips button:not(.on){color:#16171a}.jail .lab{color:#c9ccd1}.jail .lnk{color:#8fbcff}
