@@ -55,7 +55,7 @@ const EVENTS = [
 {t:'A pileup downtown',s:'Eleven cars and a hot dog stand.',see:'A car crash. It might be yours',f:o=>{const v=S.veh.find(v=>v.id===S.drive);if(v&&itsMe()){const n=Math.round(VEH[v.i][1]*.15);tx('Car repairs',-n);o.push(['Your '+low1(VEH[v.i][0])+' was in the crash',-n])}}},
 {t:'A box with no name on it',s:'It hums. The police say not to touch it.',see:'Somebody finds a mystery box with money in it',f:o=>{if(!itsMe())return;const n=d6()*1000;tx('Mystery box',n);o.push(['You found a mystery box',n])}},
 {t:'Somebody got promoted out of nowhere',s:'Even they looked surprised.',see:'Somebody gets a promotion',f:o=>{const b=itsMe()&&bossNow();if(b&&nextUp()){b.pro=1;o.push(['Your boss says you’re moving up tomorrow.'])}}},
-{t:'A body was found by the docks',s:'Police say they already have a name.',see:'Somebody gets framed for murder',f:o=>{if(!itsMe()||S.jail)return;const k=startCase({role:'accused',title:'Murder',vs:'Lego City Police',ev:[['Somebody lied about you',2]],jail:30});if(k){lawyer('Somebody told the police you did it. You didn’t, so let’s prove it.',k);o.push(['The police think you did it. You have to go to court.'])}}}];
+{t:'A body was found by the docks',s:'Police say they already have a name.',see:'Somebody gets framed for murder',f:o=>framed(o)}];
 const itsMe = () => !NET.on||NET.game.players.length<2||Math.random()<1/NET.game.players.length;
 
 /* Fame. [place, name, fame needed, how hard, fame if it goes well, cost or pay, what it is] */
