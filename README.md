@@ -40,6 +40,7 @@ A solo game keeps a copy of its last 5 mornings. On the phone: **Party app > Som
 | `public/works.js` | What is special about clothing, building supply, jewelry, robot and space companies |
 | `public/staff.js` | Going to work, your boss, hiring workers and hired gunmen |
 | `public/sell.js` | Selling to customers: what they ask, which answers fit, and what each kind of salesman sells |
+| `public/casino.js` | The casino in the back room of the hideout: chips, blackjack and Texas Hold'em, and how people there play |
 | `public/food.js` | The Food app: every food, best deal first, and where to buy it |
 | `public/folders.js` | The home screen: moving apps around and folders |
 | `public/debt.js` | Loans, missed payments, closing a company, bankruptcy, selling an app and going hungry |
