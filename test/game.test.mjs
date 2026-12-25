@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { getStore } from '@netlify/blobs';
 import { BlobsServer } from '@netlify/blobs/server';
-import { makeGame } from '../lib/game.mjs';
+import { makeGame, rescueCode } from '../lib/game.mjs';
 import { memoryStore } from '../dev/memory-store.mjs';
 
 const T0 = 1_800_000_000_000, MIN = 60_000;
@@ -148,4 +148,62 @@ test('taking your time moves the clock when you play alone, never all the way an
   assert.equal((await fresh.play({ ...me, at: '1d', pass: 'abcdef14' }, T0 + 1000)).game.end, once - 60_000);
   const two = await party(), end = (await two.look(T0 + 1000)).game.end;
   assert.equal((await two.play({ op: 'pass', id: two.ids[0], code: two.code, secs: 120 }, T0 + 1000)).game.end, end);
+});
+
+const solo = async () => {
+  const store = memoryStore(), p = await party(store, ['Ann']), id = p.ids[0], q = { id, code: p.code };
+  const save = (day, more = {}) => ({ S: { day, round: 0, ...more }, U: {}, D: {} });
+  const sync = (t, s, round = 0) => p.play({ op: 'sync', ...q, round, device: 'd' + id, score: score(), save: s }, t);
+  const nextDay = async (t, day, round = 0) => { await p.play({ op: 'vote', ...q, round, at: day + 'd' }, t); return p.play({ op: 'vote', ...q, round, at: day + 'n' }, t); };
+  return { ...p, store, id, q, save, sync, nextDay };
+};
+
+test('a wrong tap can be undone until the next morning, once a day', async () => {
+  const { play, q, save, sync, nextDay } = await solo();
+  await nextDay(T0 + 1000, 1);
+  const seed = (await sync(T0 + 2000, save(2, { bank: 900 }))).game.seed;
+  await play({ op: 'keep', ...q, why: 'restart', save: save(2, { bank: 900, dead: 'Oh no.' }) }, T0 + 3000);
+  assert.equal((await play({ op: 'restart', ...q }, T0 + 4000)).game.day, 1);
+  await sync(T0 + 5000, save(1, { bank: 0, round: 1 }), 1);
+  const d = await play({ op: 'undo', ...q, round: 1 }, T0 + 6000);
+  assert.deepEqual([d.game.day, d.game.seed, d.game.round, d.save.S.bank, d.save.S.dead, d.save.S.round], [2, seed, 2, 900, 'Oh no.', 2]);
+  // What the phone still sends from the round before is ignored
+  await sync(T0 + 7000, save(1, { bank: 1 }), 1);
+  assert.equal((await play({ op: 'open', ...q, device: 'x' }, T0 + 8000)).save.S.bank, 900);
+  // Not twice on one day
+  await play({ op: 'keep', ...q, round: 2, why: 'heir', save: save(2) }, T0 + 9000);
+  await assert.rejects(play({ op: 'undo', ...q, round: 2 }, T0 + 9500), /too late/);
+  // And not after the next morning
+  await nextDay(T0 + 10000, 2, 2);
+  await play({ op: 'keep', ...q, round: 2, why: 'heir', save: save(3) }, T0 + 11000);
+  await nextDay(T0 + 12000, 3, 2);
+  await assert.rejects(play({ op: 'undo', ...q, round: 2 }, T0 + 13000), /too late/);
+});
+
+test('the last 5 mornings are kept, and going back takes a code that works once', async () => {
+  const { play, q, save, sync, nextDay } = await solo();
+  for (let day = 1; day <= 7; day++) {
+    await sync(T0 + day * 1000, save(day, { bank: day * 100 }));
+    await sync(T0 + day * 1000 + 100, save(day, { bank: 1 }));
+    await nextDay(T0 + day * 1000 + 200, day);
+  }
+  assert.deepEqual((await play({ op: 'copies', ...q }, T0 + 9000)).days, [7, 6, 5, 4, 3]);
+  await assert.rejects(play({ op: 'rescue', ...q, day: 5, pass: 'WRONGX' }, T0 + 9000), /isn’t right/);
+  const pass = rescueCode(q.code, 5, 0), d = await play({ op: 'rescue', ...q, day: 5, pass }, T0 + 9000);
+  assert.deepEqual([d.game.day, d.save.S.bank, d.game.round], [5, 500, 1]);
+  await assert.rejects(play({ op: 'rescue', ...q, round: 1, day: 5, pass }, T0 + 9100), /isn’t right/);
+  const g = (await sync(T0 + 9200, { ...d.save }, 1)).game;
+  assert.equal(g.run, 1);
+  assert.deepEqual((await play({ op: 'copies', ...q, round: 1 }, T0 + 9300)).days, [5, 4, 3]);
+});
+
+test('a party has no copies, and leaving deletes them all', async () => {
+  const two = await party();
+  await two.play({ op: 'keep', id: two.ids[0], code: two.code, why: 'heir', save: { S: { day: 1 } } }, T0);
+  await assert.rejects(two.play({ op: 'undo', id: two.ids[0], code: two.code }, T0), /alone/);
+  const one = await solo();
+  await one.sync(T0 + 1000, one.save(1));
+  assert.ok(await one.store.getWithMetadata(`h/${one.code}/${one.id}/1`));
+  await one.play({ op: 'leave', ...one.q }, T0 + 2000);
+  assert.equal(await one.store.getWithMetadata(`h/${one.code}/${one.id}/1`), null);
 });
