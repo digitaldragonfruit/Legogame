@@ -8,7 +8,7 @@ import { answer } from '../lib/game.mjs';
 import { memoryStore } from './memory-store.mjs';
 
 const root = fileURLToPath(new URL('../public', import.meta.url)), port = +process.env.PORT || 8888, store = memoryStore();
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.jpg': 'image/jpeg', '.png': 'image/png', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json' };
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.png': 'image/png', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json' };
 
 createServer(async (req, res) => {
   const { pathname } = new URL(req.url, 'http://x');

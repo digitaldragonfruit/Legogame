@@ -17,6 +17,7 @@ test('the site can be built, with every script in it', async () => {
     assert.equal(html.match(/<script /g).length, 1);
     const css = await readFile(to + cssName, 'utf8');
     for (const [, path] of css.matchAll(/url\(\.\.\/([^)]+)\)/g)) await readFile(to + path);
-    await readFile(to + 'img/main.jpg');
+    await readFile(to + 'img/main.webp');
+    assert.ok(!/img\/[^'"`)]*\.jpg/.test(await readFile(to + jsName, 'utf8')), 'the pictures are .webp files');
   } finally { await rm(to, { recursive: true, force: true }); }
 });

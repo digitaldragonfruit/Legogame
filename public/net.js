@@ -108,7 +108,7 @@ if(ONLINE){
    now and then, and opens it when you come back to the phone or haven't touched it for a while, never in the middle of something. */
 const APPJS = /made\/app\.\w+\.js/, appJs = document.querySelector('script[src*="made/app."]')?.src.match(APPJS)?.[0]||'';
 let newJs='',lookedT=Date.now(),tapT=0,swapping=0;
-const quiet = () => !document.hidden&&!U.sheet&&!S.must&&!typing()&&!NET.busy&&!NET.bad&&!(NET.on&&(fighting()||S.dead));
+const quiet = () => !document.hidden&&!U.sheet&&!S.must&&!typing()&&!NET.busy&&!NET.bad&&NET.page!=='life'&&!(NET.on&&(fighting()||S.dead));
 async function lookNew(){if(!appJs||newJs||Date.now()-lookedT<60000)return;lookedT=Date.now();
  // If the last try didn't help, the new page isn't everywhere yet. Reloading again would only go in circles
  try{const r=await fetch('/',{cache:'no-store'}),n=r.ok&&(await r.text()).match(APPJS)?.[0];if(n&&n!==appJs&&keep.get('newjs')!==n)newJs=n}catch{}}
@@ -238,7 +238,7 @@ const ptsLeft = () => NET.game.rules.points-sum(Object.values(D.sk||{}),x=>x)-su
 const errBox = () => NET.err?`<div class="warn red" role="alert">${esc(NET.err)}</div>`:'';
 const top1 = (t,p,back) => `<header class="hd" style="background:#c4160d"><div class="top">${back?`<button class="ib" data-a="${back}" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4 7 12l8 8"/></svg></button>`:'<span style="width:8px"></span>'}<h2>${t}</h2></div><p>${p}</p></header>`;
 const PAGE = {
- load:()=>`<div class="full lock" style="background-image:url(img/main.jpg)"><span class="in"><b class="t" style="font-size:44px">Lego City</b><span class="sp"></span>${NET.err?`${errBox()}${btn('Try again','nload','yl')}`:'<span class="un">Turning on your phone</span>'}</span></div>`,
+ load:()=>`<div class="full lock" style="background-image:url(img/main.webp)"><span class="in"><b class="t" style="font-size:44px">Lego City</b><span class="sp"></span>${NET.err?`${errBox()}${btn('Try again','nload','yl')}`:'<span class="un">Turning on your phone</span>'}</span></div>`,
  who:()=>top1('Who’s playing?','Pick your name, or add a new one.')+errBox()+(NET.people.length?sec('',list(NET.people.map(p=>D.edit&&!p.game?`<div class="row"><span class="g"><b>${esc(p.name)}</b></span>${D.del===p.id?`<button class="pill" style="background:#c4160d;color:#fff" data-a="ndelgo|${p.id}">Yes, delete</button>`:`<button class="pill" data-a="ndel|${p.id}">Delete</button>`}</div>`:row(esc(p.name),p.game?'In a game':'',p.game&&D.edit?'':'',D.edit?'':'nwho|'+p.id)).join(''))+(NET.people.some(p=>!p.game)?`<button class="lnk" data-a="nedit">${D.edit?'Done':'Delete a name'}</button>`:'')):'')+
   sec(NET.people.length?'New here?':'',card(`<label for="nn" style="margin-top:0">Your name</label><input id="nn" type="text" maxlength="22" autocomplete="off" value="${esc(D.nn||'')}" data-d="nn">${btn('Add my name','nadd','b',NET.busy)}`)),
  home:()=>top1('Hi, '+esc(NET.people.find(p=>p.id===NET.me)?.name||''),'You’re not in a game yet.','nback')+errBox()+sec('Start a game',card(`<p>You pick the rules. Play alone, or give the others your code.</p>${btn('New game','nnew','yl',NET.busy)}`))+sec('Join a party',card(`<label for="jc" style="margin-top:0">Party code</label><input id="jc" type="text" maxlength="4" autocapitalize="characters" autocomplete="off" spellcheck="false" class="jc" value="${esc(D.jc||'')}" data-d="jc">${btn('Join','njoin','b',NET.busy)}`)),
@@ -263,7 +263,7 @@ async function enterGame(save){const g=NET.game;if(g.stage==='lobby'){NET.page='
  const b=keep.get('backup');if(b&&b.id===NET.me&&b.code===g.code&&(!save||b.t>save.t))save=b;
  if(!save?.S?.cos)return startLife();
  if((save.S.round||0)!==(g.round||0))return dayOne(save.S);
- S=link(Object.assign(fresh(),save.S));U={...save.U,sheet:save.U?.sheet?.[0]==='pay'?null:save.U?.sheet};D=save.D||{};ban=null;if(!has('property'))S.apps.push('property');NET.saved='';dirty=1;NET.page=null;NET.on=1;lastPush=0;desk();skipOwed();step();draw()}
+ S=link(Object.assign(fresh(),save.S));U={...save.U,sheet:save.U?.sheet?.[0]==='pay'?null:save.U?.sheet};D=save.D||{};ban=null;if(!has('property'))S.apps.push('property');if(!has('food'))S.apps.push('food');NET.saved='';dirty=1;NET.page=null;NET.on=1;lastPush=0;desk();skipOwed();step();draw()}
 // A new life in the same game: what was still on its way goes out, and things people offered the old you go back to them
 let oldLife=null;
 const newLife = () => {oldLife={S,k:NET.me+NET.game.code};startLife()};
