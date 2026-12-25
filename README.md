@@ -35,6 +35,7 @@ Then open http://localhost:8888. Games made this way are gone when you stop it.
 | `public/rent.js` | Renting places, being a landlord and property managers |
 | `public/works.js` | What is special about clothing, building supply, jewelry, robot and space companies |
 | `public/staff.js` | Going to work, your boss, hiring workers and hired gunmen |
+| `public/sell.js` | Selling to customers: what they ask, which answers fit, and what each kind of salesman sells |
 | `public/debt.js` | Loans, missed payments, closing a company, bankruptcy, selling an app and going hungry |
 | `lib/game.mjs` | What the server does: parties, the clock, skip votes and shared events |
 | `netlify/functions/api.mjs` | Connects the server to Netlify and its storage |
