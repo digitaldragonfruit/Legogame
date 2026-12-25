@@ -58,7 +58,7 @@ for(const e of EVENTS)if(/^(Stock market|Fire on|A small earth|The power|A cyber
 const okEv = i => i>=0&&(rule('busts')===0&&EVENTS[i].dis||rule('mafia')===0&&EVENTS[i].fam)?-1:i;
 
 /* the Null Event perk: an event waits for you to say yes or no */
-const settle = () => {const p=S.pend;if(!p)return;S.pend=null;const o=[];EVENTS[p.i].f?.(o);if(o.length&&!U.sheet&&!S.dead&&!S.ended)sheet('say',EVENTS[p.i].t,o.map(x=>x[0]+(x[1]==null?'':': '+usd(x[1]))).join('\n'))};
+const settle = () => {const p=S.pend;if(!p)return;S.pend=null;const o=[];const n=S.bigs?.length;loudly(EVENTS[p.i].f||(()=>{}),o,EVENTS[p.i].s);if(o.length&&n===S.bigs?.length&&!U.sheet&&!S.dead&&!S.ended)sheet('say',EVENTS[p.i].t,o.map(x=>x[0]+(x[1]==null?'':': '+usd(x[1]))).join('\n'))};
 A.nullify = () => {const p=S.pend;S.pend=null;if(p){S.extra.nul=0;return sheet('say','It never happened',`“${EVENTS[p.i].t}” won’t touch you. You can’t do that again.`)}A.close()};
 const pendBox = () => S.pend?`<div class="card ch"><b class="q">${EVENTS[S.pend.i].t}</b><p>${EVENTS[S.pend.i].see}. You can cancel one event in your life.</p>${btn('Cancel this one','nullify','r')}</div>`:'';
 
@@ -101,7 +101,7 @@ SH.stop = s => `<h2>${+s?'Somebody called the police':'“Hey. Got a minute?”'
 const stopN = () => cl(3+S.stars+(S.items.length?1:0)-Math.floor(S.skills.Social/3)+M().c,2,6);
 A.stopped = v => {v=val(v);met();if(v>=stopN())return sheet('say','“Have a good day”',`You rolled a ${v}. They let you go.`);if(S.stars>=3||S.items.length)return arrest(`You rolled a ${v}. They looked at you, then at the poster behind you.`);const n=Math.min(500,Math.max(0,S.bank));if(n)tx('A fine',-n);S.stars=Math.max(0,S.stars-1);sheet('say','They wrote you a ticket',`You rolled a ${v}. ${n?`It cost you ${usd(n)}, but `:'But '}they’re looking for you a little less now.`)};
 function huntMorning(o){const h=S.hunt;if(h&&h.d<S.day&&h.done!==S.day-1){if(h.t==='hit'){if(d6()<=2){const s=orDie(h.n+' found you.');if(!s)return;S.hunt=null;o.push([s+' It’s over.'])}else if(--h.left<=0)S.hunt=null}else{const st=S.stars;arrest('');if(st)o.push(['They arrested you at home.'])}}
- if(S.hunt)huntMail();else if(!S.jail&&S.stars>=3&&Math.random()<(S.stars>4?1:S.stars>3?.22:.1)){S.hunt={t:S.stars>4?'swat':'bounty',d:S.day};o.push([S.stars>4?'SWAT is coming for you today':'Somebody wants the bounty on you']);huntMail()}}
+ if(S.hunt)huntMail();else if(!S.jail&&S.stars>=3&&Math.random()<(S.stars>4?1:S.stars>3?.22:.1)){S.hunt={t:S.stars>4?'swat':'bounty',d:S.day};loudly(o=>{o.push([S.stars>4?'SWAT is coming for you today':'Somebody wants the bounty on you']);huntMail()},o)}}
 
 /* saying yes to the Avengers, and to a family */
 SH.avrec = () => {if(S.avr==null)return '<h2>They found somebody else</h2>';D.avp??=0;return `<h2>Pick an ability</h2><p>It’s Class C, and it comes with a suit that makes you stronger and harder to hurt.${S.power?' You already have '+esc(S.power.n)+', so you can keep that.':''}</p>${S.power?opt(D.avp===-1,'setd|avp|-1','Keep '+esc(S.power.n)):''}${POW.C.map((p,i)=>opt(D.avp===i,'setd|avp|'+i,p[0],p[1]+'. '+KIND[p[2]])).join('')}${btn('Join them','avrecgo','b')}`};

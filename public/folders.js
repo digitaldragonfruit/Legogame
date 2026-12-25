@@ -26,14 +26,14 @@ function foldOut(id,only){const l=homeItems(),f=S.folds.find(f=>f.id==id);if(!f)
 const badge = id => id==='inbox'?S.inbox.filter(m=>!m.r).length:id==='store'?APPS.filter(a=>ready(a.id)&&!S.seen['s'+a.id]).length:id==='court'?S.cases.filter(k=>k.day>=3).length:id==='business'?S.cos.filter(c=>choicesLeft(c)||c.board||c.riv.some(r=>r.war&&!r.seen)).length:id==='property'?(S.apoc?0:dueQ()):id==='garage'?S.veh.filter(v=>v.bare).length:id==='food'?(!S.apoc&&S.food<1?1:0):id==='connect'?(S.rift?1:0):id==='astra'?S.hal.filter(a=>!a.done).length+(S.cat?1:0)+(S.sq?1:0):id==='burner'?(S.lab?.q!=null?1:0):id==='secrets'?S.secr.length:id==='jobs'?(dutyK()&&!dutyDone()&&(!dutyNo()||canWork())&&!S.apoc?1:0):id==='place'?S.plots.filter(p=>p.u==='park'&&p.pd!==S.day).length:0;
 const icon = (id,act,pic,n,b) => `<button class="app ${dropId===id?'drop':''}" data-a="${act}" data-hi="${id}">${pic}${b?`<span class="bdg">${b}</span>`:''}${n}</button>`;
 const homeIcon = x => {const f=foldOf(x);return f?icon(x,'folder|'+f.id,`<span class="tile fo">${f.a.slice(0,4).map(id=>tile(id)).join('')}</span>`,esc(f.n),sum(f.a,badge)):icon(x,'open|'+x,tile(x,''),app(x).n,badge(x))};
-const HOMEHINT = {'':'Drag an app to move it, or onto another app to make a folder. Tap a folder to change it.',in:'Let go to put it in a folder',swap:'Let go to trade places',before:'Let go to put it here',after:'Let go to put it here'};
+const HOMEHINT = {'':'Drag an app to move it, or onto another app to make a folder.',in:'Let go to put it in a folder',swap:'Let go to trade places',before:'Let go to put it here',after:'Let go to put it here'};
 // The tips show the first time somebody moves things on this phone. After that the bar only says what day it is
 const homeBar = () => `<div class="hint ${homeTip?'':'day'}"><span>${homeTip?HOMEHINT['']:`<b>Day ${S.day}</b>${wday()}${S.night?' night':''}`}</span><button data-a="homeok">Done</button></div>`;
 SH.folder = (id,ed) => {const f=(S.folds||[]).find(f=>f.id==id);if(!f)return '';
  return ed?`<h2>Change this folder</h2><label for="fon">Name</label><input id="fon" type="text" maxlength="14" value="${esc(f.n)}" data-fon="${f.id}">${list(f.a.map(a=>`<div class="row">${tile(a)}<span class="g"><b>${app(a).n}</b></span><button class="pill" data-a="foldout|${f.id}|${a}">Take out</button></div>`).join(''))}${btn('Done','close','yl')}${btn('Take everything out','foldout|'+f.id,'w')}`
   :`<h2>${esc(f.n)}</h2><div class="grid fog">${f.a.map(homeIcon).join('')}</div>${btn('Change this folder',`sheet|folder|${f.id}|1`,'w')}`};
 document.addEventListener('change',e=>{const f=e.target.dataset?.fon&&S.folds.find(f=>f.id==e.target.dataset.fon);if(f)f.n=clean(e.target.value).slice(0,14)||f.n});
-Object.assign(A,{folder(id){sheet('folder',id,homeEd?1:'')},foldout(id,a){foldOut(id,a);if(!S.folds.some(f=>f.id==id))U.sheet=null},homeok(){homeEd=0}});
+Object.assign(A,{folder(id){sheet('folder',id)},foldout(id,a){foldOut(id,a);if(!S.folds.some(f=>f.id==id))U.sheet=null},homeok(){homeEd=0}});
 
 /* dragging. Nothing here runs unless a finger is on an app, and the screen isn't rebuilt while something is being dragged */
 let homeEd=0,homeTip=0,homeDrag=null,homeUp=0;
@@ -69,7 +69,7 @@ document.addEventListener('pointerup',e=>{if(e.pointerId===homeDrag?.p)homeStop(
 document.addEventListener('pointercancel',e=>{if(e.pointerId===homeDrag?.p)homeStop()});
 addEventListener('blur',()=>homeStop());document.addEventListener('visibilitychange',()=>homeStop());
 document.addEventListener('contextmenu',e=>{if(e.target.closest?.('.home .app'))e.preventDefault()});
-// Letting go of a dragged app isn't a tap, and while you move things around a tap doesn't open apps
-document.addEventListener('click',e=>{const a=e.target.closest?.('.home .app');if(Date.now()-homeUp<150||homeEd&&a&&!foldOf(a.dataset.hi)){e.stopPropagation();e.preventDefault()}},true);
+// Letting go of a dragged app isn't a tap. A real tap always opens what's under it, and a tap on the background is the same as Done
+document.addEventListener('click',e=>{if(Date.now()-homeUp<150){e.stopPropagation();e.preventDefault()}else if(homeEd&&e.target.closest?.('.hs')&&!e.target.closest('button')){homeEd=0;draw()}},true);
 // The phone would scroll the page instead of moving the app. Only the home screen listens for this, so apps scroll as fast as before
 const homeBind = h => h.addEventListener('touchmove',e=>{if(homeHeld()&&e.cancelable)e.preventDefault()},{passive:false});
