@@ -99,7 +99,7 @@ const qcNext = () => {const q=S.qc,c=QC[q.k];do q.s++;while(q.s<5&&!c[1][q.s]);i
 SH.qc = () => {const q=S.qc;if(!q)return '';const c=QC[q.k],n=cl(c[1][q.s]+M().c,1,6);return `<h2>${c[0]}</h2><p>${COL[q.s]}.</p><p style="margin-top:8px"><b>${six(n)} that it goes wrong.</b> On a ${n===1?1:n+' or lower'}, it does.</p>${dice('qcr',n)}`};
 A.qcr = v => {v=val(v);met();const q=S.qc;if(!q)return A.close();const n=cl(QC[q.k][1][q.s]+M().c,1,6);if(v<=n){if(q.s===0)q.cops=1;else q.ev.push(COL[q.s])}qcNext()};
 /* paying off an officer */
-const bribeN = n => S.stars>=3||S.items.length?n>5000?3:6:n>5000?0:4;
+const bribeN = n => S.stars>=3||onYou()?n>5000?3:6:n>5000?0:4;
 SH.bribe = n => `<h2>${usd(+n)} in an envelope</h2><p style="margin-top:8px"><b>${bribeN(+n)?`On a ${bribeN(+n)} or lower, they arrest you for that too.`:'They’ll take it. Roll anyway.'}</b></p>${dice('bribed|'+n,bribeN(+n))}`;
 A.bribego = n => {n=+n;if(cash()<n)return;spendCash(n);must('bribe',n)};
 A.bribed = (n,v) => {v=val(v);met();if(v<=bribeN(+n)){const k=startCase({role:'accused',title:'Bribery',vs:'Lego City Police',ev:[['The envelope',4]],jail:25});if(k)lawyer('You tried to pay off an officer.',k);S.stars=0;return sheet('say','“Is this what I think it is?”',`You rolled a ${v}. They kept the money and arrested you.`,'OK','close','r')}S.stars=Math.max(0,S.stars-1);sheet('say','“I didn’t see anything”',`You rolled a ${v}. They put it in their pocket and drove off.`)};
