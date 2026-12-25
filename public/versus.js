@@ -82,7 +82,7 @@ const PV = {
  bno(x,id,who){mail(who,'inbox','“Go ahead, tell them”','They won’t pay you.',[['Tell the police','bmtell|'+x.o],['Let it go','ansno|Forget it.']])},
  hunt(x,id,who){if(S.hunt||S.jail)return;S.hunt={t:'hit',left:2,d:S.day,n:'Somebody quiet'};huntMail()}};
 A.vcyes = id => {answered('I’m in.');pSend(id,'crewyes',{})};A.ansno = t => answered(t);
-const fromPeer = g => {const f=Object.hasOwn(PV,g.k)&&PV[g.k];if(S.dead&&g.k==='offer')return void pSend(g.from,'back',{o:g.x?.o});if(!f||S.dead)return;const who=clean(nameOf(g.from));f(g.x||{},g.from,who,g.amt||0)};
+const fromPeer = g => {const f=Object.hasOwn(PV,g.k)&&PV[g.k];if(S.dead&&g.k==='offer')return void pSend(g.from,'back',{o:g.x?.o});if(!f||S.dead)return;const who=clean(nameOf(g.from));const id=S.nid;f(g.x||{},g.from,who,g.amt||0);const m=(g.k==='rob'||g.k==='beat')&&!S.dead&&S.inbox.find(m=>m.id>id&&m.c==='inbox');if(m)loud(esc(m.s),esc(m.b),{a:m.a?.[0],p:g.k==='rob'?'homealone':'main',id:m.id})};
 /* Company shares other players bought from you: they get their part every 3 days */
 function shareMorning(){for(const c of S.cos)for(const v of c.inv||[])if(v.pid&&c.live){const m=mineOf(c);if(m>0&&c.own>0)v.due=(v.due||0)+m/c.own*v.p;if(S.day%3===0&&v.due>1){const n=Math.round(v.due);v.due=0;c.funds-=n;pSend(v.pid,'div',{c:c.id,v:Math.round(Math.max(0,coVal(c)*v.p/100))},n,'Your part of '+clean(c.n))}}flushQ()}
 

@@ -55,6 +55,7 @@ const at = () => NET.game.day+(NET.game.night?'n':'d'), clockLeft = () => {const
 const fighting = () => S.ff&&!S.ff.over||inCrime();
 function step(){const g=NET.game;if(!NET.on||NET.page||g.stage!=='play')return;if((S.round||0)!==(g.round||0))return dayOne(S);const was=JSON.stringify([S.day,S.night,S.votes,S.apoc?.wid,S.news[0],S.inbox[0]?.id,S.mode,g.players,g.run,NET.waiting,S.won,U.sheet?.[0]]);
  const r=g.rules;S.mode=r.mode;S.run=g.run;S.two=NET.many()?1:0;
+ if(!S.dead)freeMe();
  if(S.dead){S.day=g.day;S.night=g.night}
  else if(S.day<g.day&&!fighting())mornings();
  else if(S.day===g.day&&g.night&&!S.night)nightfall();
