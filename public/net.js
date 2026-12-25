@@ -141,7 +141,7 @@ if(ONLINE)Object.assign(A,{
  nnew(){go(async()=>{await NET.call('newGame',{rules:keep.get('rules')||{}});NET.page='lobby'})},njoin(){go(async()=>{await NET.call('join',{code:D.jc});D.jc='';await NET.call('open');await enterGame()})},
  nstart(){go(async()=>{keep.set('rules',NET.game.rules);await NET.call('start');await enterGame()})},
  nleave(){go(async()=>{const c=NET.game;await NET.call('leave');NET.on=0;NET.game=null;NET.page='home';U.sheet=null;keep.set('backup',null)})},
- nagain(){if(NET.many()&&!D.rs)D.rs=1;else A.nrestart()},nrestart(){U.sheet=null;go(()=>NET.call('restart'))},
+ nagain(){if(!D.rs){D.rs=1;D.dz=0}else A.nrestart()},nrestart(){U.sheet=null;go(()=>NET.call('restart'))},
  nkick(who){go(async()=>{await NET.call('kick',{who});dirty=1;lastPush=0;U.sheet=null})},
  nhere(){go(()=>choose(NET.me))},
  // your new life
@@ -153,8 +153,8 @@ SH.rough = () => `<h2>You have nowhere to sleep</h2><p>Put your minifigure somew
 SH.again = () => `<h2>Start over?</h2><p>You can live a new life in the same city, starting today. Everything you have now is gone.</p>${btn('Start a new life','againgo','r')}${restartBtn()}${btn('Keep playing','close','yl')}`;A.againgo = () => {U.sheet=null;newLife()};
 SH.restart = () => `<h2>Restart this game?</h2><p>The city goes back to day 1 with the same ${NET.many()?'party':'player'} and the same rules. ${NET.many()?'Everybody starts':'You start'} again with the same name and starting picks.</p><p>Money, jobs, companies and everything else from this game are deleted. You can’t undo it.</p>${S.start?'':sm('This game is from before the phone wrote down starting picks, so you’ll check your skill points once.')}${btn('Restart from day 1','nrestart','r')}${btn('Keep playing','close','yl')}`;
 const restartBtn = () => NET.on&&leader()?btn('Restart from day 1','sheet|restart','w'):'';
-// On the screens where a sheet can't open, a party's leader taps twice instead.
-const againBtn = () => leader()?btn(D.rs?'Yes, restart for everybody':'Restart from day 1','nagain',D.rs?'r':'w'):'';
+// On the screens where a sheet can't open, you tap twice instead.
+const againBtn = () => leader()?btn(D.rs?NET.many()?'Yes, restart for everybody':'Yes, delete this game and restart':'Restart from day 1','nagain',D.rs?'r':'w'):'';
 SH.leave = () => `<h2>Leave the game?</h2><p>${NET.many()?'Your life in this city is deleted. The others keep playing.':'This game and everything in it is deleted.'} You can’t undo it.</p>${btn('Leave and delete','nleave','r')}${btn('Stay','close','yl')}`;
 SH.kick = id => `<h2>Remove ${esc(nameOf(id))}?</h2><p>Their life in this city is deleted. You can’t undo it.</p>${btn('Remove them','nkick|'+id,'r')}${btn('Keep them','close','yl')}`;
 SH.send = () => {const l=them();if(!l.some(p=>p.id===D.st))D.st=l[0]?.id;D.sm??=0;return `<h2>Send money or a message</h2>${l.length>1?l.map(p=>opt(D.st===p.id,'st|'+p.id,esc(p.name))).join(''):`<p>To ${esc(nameOf(D.st))}. You have ${usd(S.bank)} in the bank.</p>`}<label for="sm">How much?</label>${num('sm',50,'snd','Amount to send')}<div id="lv-snd" hidden></div><label for="sw">Say something</label><input id="sw" type="text" maxlength="300" value="${esc(D.sw||'')}" data-d="sw">${btn(NET.sending?'Sending':'Send','sendgo','b',NET.sending)}${sm('To hand over real pieces, just do it at the table.')}`};LIVE.snd = () => '';
