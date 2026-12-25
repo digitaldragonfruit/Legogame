@@ -100,7 +100,7 @@ function checkIn(){if(pushing)return pushing;if(!NET.game||!NET.me)return Promis
 if(ONLINE){
  setInterval(()=>{if(document.hidden||!NET.game||NET.page==='moved')return;if(NET.on){S.left=clockLeft();if(!S.left&&NET.game.run&&S.bell!==at()){S.bell=at();if(NET.game.night){banner('news','The sun is coming up',NET.many()?'Tap to vote for the next day':'Tap to start the next day','vote');redraw()}else lastPush=0}tick0()}
   const wait=NET.bad?Math.min(20000,3000*NET.bad):NET.page==='lobby'||NET.many()?(dirty?2500:4000):dirty?3000:15000;if(Date.now()-lastPush>wait)checkIn()},1000);
- document.addEventListener('click',()=>{dirty=1});document.addEventListener('change',()=>{dirty=1});
+ document.addEventListener('click',()=>{dirty=1});document.addEventListener('change',()=>{dirty=1});document.addEventListener('home-moved',()=>{dirty=1});
  const leaving=()=>{if(!NET.on||!NET.game)return;const p=packed();if(noClock(p)===NET.saved)return;const save={...p,t:Date.now()+NET.skew};keep.set('backup',{id:NET.me,code:NET.game.code,...save});const b=JSON.stringify({op:'sync',id:NET.me,code:NET.game.code,round:NET.game.round||0,device:NET.device,score:score(),save});if(b.length<60000)fetch('/api',{method:'POST',headers:{'content-type':'application/json'},body:b,keepalive:true}).catch(()=>{})};
  addEventListener('pagehide',leaving);document.addEventListener('visibilitychange',()=>{if(document.hidden)leaving();else if(NET.game){lastPush=0;dirty=1}})}
 
