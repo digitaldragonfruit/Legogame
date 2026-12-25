@@ -29,12 +29,12 @@ function bankDecides(){const f=S.frozen,m=M();if(!f)return;S.frozen=null;const p
  else mail('New Bricktrons Bank','bank','Your account is open again',f.un<=0?'You took that cash out yourself and our records show it. Sorry for the trouble.':'We couldn’t prove anything this time. We’ll be watching.')}
 function morning(){
  settle();if(S.dead)return;
- if(!S.apoc&&S.apAt&&S.apAt.d<=S.day+1){S.apSt=S.apAt.k;S.apAt=null}foodLots();if(S.apoc)return apocMorning();const o=[],b0=S.bank;S.day++;S.night=0;S.left=360;S.votes=0;S.recent=Math.round(S.recent/2);S.alerts=[];if(!has('place'))S.apps.push('place');mktNow();S.secr=S.secr.filter(x=>x.d+3>S.day);
- dealMorning();dutyMorning(o);if(S.dead)return;if(!S.kaseday)jobMorning(o);helpMorning(o);landMorning(o);yardMorning(o);learnMorning(o);perkMorning(o);propMorning(o);leaseMorning(o);
+ if(!S.apoc&&S.apAt&&S.apAt.d<=S.day+1){S.apSt=S.apAt.k;S.apAt=null}foodLots();if(S.apoc)return apocMorning();const o=[],b0=S.bank;S.day++;S.night=0;S.busyT=0;S.left=360;S.votes=0;S.recent=Math.round(S.recent/2);S.alerts=[];if(!has('place'))S.apps.push('place');mktNow();S.secr=S.secr.filter(x=>x.d+3>S.day);
+ dealMorning();dutyMorning(o);if(S.dead)return;jobMorning(o);helpMorning(o);landMorning(o);yardMorning(o);learnMorning(o);perkMorning(o);propMorning(o);leaseMorning(o);
  if(NET.on)NET.sleepBill(o);else if(S.sleep&&!S.ls&&S.slp!==0){tx(S.sleep,-150);o.push(['Room at the '+S.sleep,-150])}
  S.veh=S.veh.filter(v=>!v.hired||v.bare);const dv=S.veh.find(v=>v.id===S.drive);if(!dv)S.drive=0;else if(VEH[dv.i][4]&&!dv.elec){tx('Gas',-VEH[dv.i][4]);o.push(['Gas',-VEH[dv.i][4]])}
  const pf0=sum(S.pets,p=>PETS[p.i][2]);if(pf0){tx('Pet food',-pf0);o.push(['Pet food',-pf0])}
- if(S.fl){tx('Newspaper ad',-350);o.push(['Freelance ad',-350])}
+ if(S.fl&&!S.flj){tx('Newspaper ad',-350);o.push(['Freelance ad',-350])}
  loanMorning(o);
  const ev=stockMorning(o);peopleMorning(o);famMorning(o);labMorning(o);
  foodLots();S.food-=1;const ate=S.food>=0;if(!ate){S.food=0;o.push(['You went to bed hungry. No level-ups today.'])}hungerMorning(o,ate);spoilMorning(o);if(S.sick)o.push(['You’re still sick. Get pills at the hospital.']);
@@ -49,7 +49,7 @@ function morning(){
  eventMorning(ev,o);if(S.dead||S.ended)return;huntMorning(o);if(S.dead)return;courtMorning(o);if(S.dead)return;boardMorning(o);shareMorning();
  S.over={o,net:S.bank-b0};tell('empire');if(S.apSt){const k=S.apSt;S.apSt='';if(!S.jail&&!S.dead){startApoc(k);U.sheet=null;return open2('apoc')}}if(!S.jail&&!S.dead)sheet(S.thn&&S.cat?'thanos':'am')}
 SH.am = () => `<h2>Good morning. It’s ${wday()}, day ${S.day}.</h2><p>${S.over.net?`Your bank went ${S.over.net>0?'up':'down'} ${usd(Math.abs(S.over.net))} overnight.`:'What you made and what you spent came out even.'}</p>${pendBox()}<div style="margin-top:10px">${S.over.o.map(x=>`<div class="row flat"><span class="g">${x[0]}</span><span class="v">${x[1]==null?'':sg(x[1])}</span></div>`).join('')}</div>${S.cos.some(choicesLeft)?btn('Make today’s choices','open|business','b'):''}${btn('Start the day','close','yl')}`;
-const nightfall = () => {S.night=1;S.left=180;S.votes=0;newAlerts();newHal();banner('map','Night has started','3 minutes. Sleep, work or sneak around.','open|map')};
+const nightfall = () => {S.night=1;S.busyT=0;S.left=180;S.votes=0;newAlerts();newHal();banner('map','Night has started','3 minutes. Sleep, work or sneak around.','open|map')};
 
 /* sheets and actions that don't belong to one app */
 SH.help = k => `<h2>${HELP[k][0]}</h2><p style="white-space:pre-line">${HELP[k][1]}</p>`;
@@ -160,7 +160,7 @@ function draw(){
  else if(!U.app)h=`<div class="full home ${S.night?'night':''}" style="background-image:url(img/wall.jpg)"><div class="hs"><div class="wid"><div class="r"><div><b>Day ${S.day}</b>${wday()}${S.night?' night':''}, <span class="left"></span> left</div><div class="wb"><button data-a="clk">${S.run?'Pause':'Play'}</button><button data-a="vote">${S.votes?'Waiting':(S.two||NET.many?.()?'Vote skip':'Skip '+dn())}</button></div></div><span class="prog" style="display:block"><i class="pg"></i></span></div><div class="grid">${S.apps.slice(4).map(ic).join('')}</div></div><div class="dock">${S.apps.slice(0,4).map(ic).join('')}</div></div>`;
  else if(drk)h=`<div class="view crime">${U.app==='fight'?V.fight():crimeView()}</div>`;else h=`<div class="view">${appUp(U.app)?V[U.app]():downView(U.app)}</div>`;
  const off=S.jail||S.dead||S.ended,yl=U.app&&app(U.app)?.y&&!U.lock;
- h+=`<div class="bar ${yl?'dark':''}" style="background:${U.lock||off||!U.app?'none':drk?'#17181b':app(U.app).c}"><button class="clk" data-a="clk" aria-label="Game clock. Tap to pause"></button><button class="isl" data-a="${NET.on?'open|party':'demo'}">${NET.on?'Party':'Try a moment'}</button><span class="batt" aria-hidden="true"></span></div>`;
+ h+=`<div class="bar ${yl?'dark':''}" style="background:${U.lock||off||!U.app?'none':drk?'#17181b':app(U.app).c}"><button class="clk" data-a="clk" aria-label="Game clock. Tap to pause"></button>${NET.on&&(drk||off)?'':`<button class="isl" data-a="${NET.on?'open|party':'demo'}">${NET.on?'Party':'Try a moment'}</button>`}<span class="batt" aria-hidden="true"></span></div>`;
  if(!U.lock&&!off&&!drk)h+=`<button class="homebar ${U.app?'dark':''}" data-a="home" aria-label="Home"></button>`;
  if(S.mega&&!U.sheet&&!off&&!S.ff)U.sheet=['megamind'];if(S.must&&!U.sheet&&!U.lock&&!off&&!S.ff&&!S.dead&&!S.jail)U.sheet=S.must;if(U.sheet&&!off&&U.app&&!appUp(U.app)&&!/^(say|demo|help|am|anight|adeath|walk)$/.test(U.sheet[0]))U.sheet=null;if(U.sheet&&!off){let b='';try{b=SH[U.sheet[0]](...U.sheet.slice(1))}catch(e){console.error(e)}if(b){const stay=S.must&&U.sheet[0]===S.must[0];h+=`${stay?'<div class="scrim"></div>':'<button class="scrim" data-a="close" aria-label="Close" tabindex="-1"></button>'}<div class="sheet" role="dialog" aria-modal="true" data-k='${esc(sk)}' ${sy>=0?'style="animation:none"':''}>${stay?'':'<button class="ib x" data-a="close" aria-label="Close"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 5l14 14M19 5 5 19"/></svg></button>'}${b}</div>`}else{if(S.must&&U.sheet[0]===S.must[0])met();U.sheet=null}}
  if(ban&&!U.lock&&!off)h+=`<button class="note ban" data-a="ban" ${s.querySelector('.ban')?'style="animation:none"':''}>${tile(ban.id)}<span><b>${esc(ban.t)}</b>${esc(ban.s)}</span></button>`;

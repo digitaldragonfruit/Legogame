@@ -1,8 +1,10 @@
+@font-face{font-family:Rubik;font-weight:400 800;font-display:swap;src:url(font/rubik.woff2) format('woff2')}
 :root{color-scheme:light;--ink:#17181a;--mute:#5d6067;--line:#e3e4e6;--bg:#f1f2f3;--red:#c4160d;--blue:#0055bf;--yel:#ffcf00;--grn:#1d7a41;--plate:#23894a;--stud:#2b9854;--shade:#1a6f3a}
 :root[data-theme=dark]{--plate:#12502b;--stud:#175c33;--shade:#0c3c1f}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]){--plate:#12502b;--stud:#175c33;--shade:#0c3c1f}}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
+html{touch-action:manipulation}
 body{margin:0;color:var(--ink);font:16px/1.45 Rubik,system-ui,sans-serif;background-color:var(--plate);background-image:radial-gradient(circle at 50% 46%,var(--stud) 0 9px,transparent 9.5px),radial-gradient(circle at 54% 56%,var(--shade) 0 10px,transparent 11px);background-size:32px 32px}
 button,input,select{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none;text-align:left;padding:0}

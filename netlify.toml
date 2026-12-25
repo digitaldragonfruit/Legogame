@@ -1,6 +1,6 @@
 [build]
-  publish = "public"
-  command = ""
+  publish = "dist"
+  command = "npm run build"
 
 [functions]
   directory = "netlify/functions"
@@ -9,9 +9,26 @@
 [build.environment]
   NODE_VERSION = "22"
 
+# Without a Cache-Control rule, Netlify tells phones to check for a new version every time. index.html needs that.
 [[headers]]
   for = "/*"
   [headers.values]
     X-Robots-Tag = "noindex"
     X-Content-Type-Options = "nosniff"
-    Cache-Control = "public, max-age=0, must-revalidate"
+
+# The names in here change when the files do, so phones can keep them.
+[[headers]]
+  for = "/made/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+# Pictures and the font hardly ever change. After changing one, give it a new name, or phones show the old one for up to a week.
+[[headers]]
+  for = "/img/*"
+  [headers.values]
+    Cache-Control = "public, max-age=604800"
+
+[[headers]]
+  for = "/font/*"
+  [headers.values]
+    Cache-Control = "public, max-age=604800"

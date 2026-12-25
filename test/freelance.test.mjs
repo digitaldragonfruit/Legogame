@@ -17,3 +17,12 @@ test('freelance work asks for experience in jobs and promotions that exist', () 
 test('somebody new with no skills and no job can still find freelance work', () => {
   assert.ok(Object.values(SERV).some((v) => !v.job && v.sk && !Object.keys(v.sk).length));
 });
+
+test('a helper always brings in more than they cost', () => {
+  for (const [k, v] of Object.entries(SERV)) assert.ok((v.fair - v.mat) * v.cap > v.pay, k);
+});
+
+test('big freelance jobs take the days on their cards', () => {
+  const days = Object.fromEntries(Object.entries(SERV).filter(([, v]) => v.days).map(([k, v]) => [k, v.days]));
+  assert.deepEqual(days, { hack: 'die', build: 2, arch: 3, land: 2 });
+});
