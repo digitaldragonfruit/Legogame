@@ -117,6 +117,7 @@ A.tickgo = n => {if(S.tick!==S.day)return A.close();S.tick=0;if(+n){for(const k 
 const foodP = f => FOOD[f][0]*M().food*(rule('track')==='hard'?2:1)*(S.half===S.day?.5:1);
 // The hard track pays half for your first 10 days
 const trackM = () => rule('track')==='hard'&&S.day-(S.born||0)<10?.5:1;
+const payNow = n => Math.round(n*trackM()), trackEnd = () => `the morning of day ${(S.born||0)+10}`;
 function perkMorning(o){if(perk('sib')&&S.day%2===0&&!S.jail){addV(21,1);o.push(['Your brother left his van for the day.'])}
  if(perk('cof')&&!S.jail){S.food+=.5;o.push(['Your grandfather made you coffee.'])}
  if(perk('star')&&!S.jail&&Math.random()<.05){if(d6()<3&&!helpK(/odyguard/)){S.hp=Math.max(10,S.hp-20);o.push(['Somebody who follows you everywhere got too close. You lost 20 health.'])}else o.push(['Somebody was outside your door all night, taking pictures.'])}}
