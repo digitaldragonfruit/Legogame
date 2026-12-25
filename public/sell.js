@@ -86,10 +86,10 @@ const jobT = () => S.job&&S.ji>=0?JOBS[S.ji]?.path[S.jl-1]?.[0]||jobN():'', sell
 const wareK = () => ({'Car salesman':'car','Pet salesman':'pet','Mall toy worker':'tech'}[jobN()]||(WARES[atWork()]?atWork():'dm'));
 const sellRow = k => {const d=S.skills.Debate;if(k==='car'){const i=CARS.findLastIndex(c=>c[0]<=d);return i<0?null:[CARS[i][1],WARES.car[i][0],CARS[i][2]]}const i=SELLT.findLastIndex(c=>c[0]<=d);return [SELLT[i][1],...WARES[k][i]]};
 const sellCut = () => jobN()==='Car salesman'?[.1,.12,.15,.2][Math.min(3,S.jl)]:/^Head/.test(jobT())?.12:.1;
-// The questions asked lately are kept in S.sq, so the same ones don't come back right away
-const askNew = (tag,n,m) => {const old=S.sq??=[],all=pick(m,m),l=[...all.filter(i=>!old.includes(tag+i)),...all.filter(i=>old.includes(tag+i))].slice(0,n);l.forEach(i=>old.push(tag+i));return l};
+// The questions asked lately are kept in S.askq, so the same ones don't come back right away
+const askNew = (tag,n,m) => {const old=S.askq??=[],all=pick(m,m),l=[...all.filter(i=>!old.includes(tag+i)),...all.filter(i=>old.includes(tag+i))].slice(0,n);l.forEach(i=>old.push(tag+i));return l};
 const newBuyer = k => {const t=any(Object.keys(BUYERS)),n=newName(),kn=KNOW[k]?k:'store',mix=l=>pick(l.length,l.length).map(i=>l[i]),two=Object.keys(BUYERS).filter(x=>x!==t);
- const q=[...askNew('s',2,CUSTQ.length).map(i=>['s',i,mix([t,any(two),'bad'])]),...askNew(kn,1,KNOW[kn].length).map(i=>[kn,i,mix([1,2,3])])];S.sq=S.sq.slice(-14);
+ const q=[...askNew('s',2,CUSTQ.length).map(i=>['s',i,mix([t,any(two),'bad'])]),...askNew(kn,1,KNOW[kn].length).map(i=>[kn,i,mix([1,2,3])])];S.askq=S.askq.slice(-14);
  return {n,sd:seedOf(n),t,o:any(BUYERS[t]),k,q:mix(q),i:0,ok:0,re:''}};
 const sellN3 = (c,x=0) => cl(sellRow(c.k)[0]+x+SELLA[c.ok],1,6);
 // w: 'job' at work, 'free' for freelance. Freelance customers called you, so one more roll works
