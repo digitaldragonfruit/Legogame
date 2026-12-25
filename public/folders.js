@@ -27,7 +27,8 @@ const badge = id => id==='inbox'?S.inbox.filter(m=>!m.r).length:id==='store'?APP
 const icon = (id,act,pic,n,b) => `<button class="app ${dropId===id?'drop':''}" data-a="${act}" data-hi="${id}">${pic}${b?`<span class="bdg">${b}</span>`:''}${n}</button>`;
 const homeIcon = x => {const f=foldOf(x);return f?icon(x,'folder|'+f.id,`<span class="tile fo">${f.a.slice(0,4).map(id=>tile(id)).join('')}</span>`,esc(f.n),sum(f.a,badge)):icon(x,'open|'+x,tile(x,''),app(x).n,badge(x))};
 const HOMEHINT = {'':'Drag an app to move it, or onto another app to make a folder. Tap a folder to change it.',in:'Let go to put it in a folder',swap:'Let go to trade places',before:'Let go to put it here',after:'Let go to put it here'};
-const homeBar = () => `<div class="hint"><span>${HOMEHINT['']}</span><button data-a="homeok">Done</button></div>`;
+// The tips show the first time somebody moves things on this phone. After that the bar only says what day it is
+const homeBar = () => `<div class="hint ${homeTip?'':'day'}"><span>${homeTip?HOMEHINT['']:`<b>Day ${S.day}</b>${wday()}${S.night?' night':''}`}</span><button data-a="homeok">Done</button></div>`;
 SH.folder = (id,ed) => {const f=(S.folds||[]).find(f=>f.id==id);if(!f)return '';
  return ed?`<h2>Change this folder</h2><label for="fon">Name</label><input id="fon" type="text" maxlength="14" value="${esc(f.n)}" data-fon="${f.id}">${list(f.a.map(a=>`<div class="row">${tile(a)}<span class="g"><b>${app(a).n}</b></span><button class="pill" data-a="foldout|${f.id}|${a}">Take out</button></div>`).join(''))}${btn('Done','close','yl')}${btn('Take everything out','foldout|'+f.id,'w')}`
   :`<h2>${esc(f.n)}</h2><div class="grid fog">${f.a.map(homeIcon).join('')}</div>${btn('Change this folder',`sheet|folder|${f.id}|1`,'w')}`};
@@ -35,10 +36,10 @@ document.addEventListener('change',e=>{const f=e.target.dataset?.fon&&S.folds.fi
 Object.assign(A,{folder(id){sheet('folder',id,homeEd?1:'')},foldout(id,a){foldOut(id,a);if(!S.folds.some(f=>f.id==id))U.sheet=null},homeok(){homeEd=0}});
 
 /* dragging. Nothing here runs unless a finger is on an app, and the screen isn't rebuilt while something is being dragged */
-let homeEd=0,homeDrag=null,homeUp=0;
+let homeEd=0,homeTip=0,homeDrag=null,homeUp=0;
 const homeHeld = () => !!homeDrag?.on;
 function homeStart(){const g=homeDrag,h=g.el.closest('.home');if(!h?.isConnected)return homeStop();
- clearTimeout(g.t);homeEd=1;h.classList.add('ed');g.on=1;g.home=h;g.hs=h.querySelector('.hs');g.dock=h.querySelector('.dock');g.hint=h.querySelector('.hint span');
+ clearTimeout(g.t);if(!homeEd){homeEd=1;homeTip=keep.get('hometip')||S.folds.length?0:1;keep.set('hometip',1);h.querySelector('.hint').outerHTML=homeBar()}h.classList.add('ed');g.on=1;g.home=h;g.hs=h.querySelector('.hs');g.dock=h.querySelector('.dock');g.hint=h.querySelector('.hint span');
  const r=g.el.querySelector('.tile').getBoundingClientRect();g.dx=r.left-g.x;g.dy=r.top-g.y;g.gh=g.el.querySelector('.tile').cloneNode(true);g.gh.classList.add('ghost');h.append(g.gh);g.hr=h.getBoundingClientRect();
  g.el.classList.add('gone');homeAim();g.raf=requestAnimationFrame(homeRoll)}
 function homeAim(){const g=homeDrag;g.gh.style.transform=`translate(${g.x+g.dx-g.hr.left}px,${g.y+g.dy-g.hr.top}px) scale(1.12)`;
@@ -47,7 +48,7 @@ function homeAim(){const g=homeDrag;g.gh.style.transform=`translate(${g.x+g.dx-g
  for(const el of box.querySelectorAll('.app')){const r=el.firstElementChild.getBoundingClientRect(),x=g.x-r.left-r.width/2,y=g.y-r.top-r.height/2,d=x*x+y*y*1.2;if(d<best){best=d;to=el;how=Math.abs(x)<22&&Math.abs(y)<30?'in':x<0?'before':'after'}}
  if(to===g.el)to=null;
  let does=to?homeHow(g.id,to.dataset.hi,how):'';if(to&&how==='in'&&!does){how='after';does=homeHow(g.id,to.dataset.hi,how)}
- if(g.to!==to||g.does!==does){g.to?.classList.remove('m-in','m-swap','m-before','m-after');if(does)to.classList.add('m-'+does);g.hint.textContent=HOMEHINT[does]}
+ if(g.to!==to||g.does!==does){g.to?.classList.remove('m-in','m-swap','m-before','m-after');if(does)to.classList.add('m-'+does);if(homeTip)g.hint.textContent=HOMEHINT[does]}
  g.to=to;g.does=does;g.how=how}
 // Near the top or bottom edge, the apps scroll by themselves
 function homeRoll(t){const g=homeDrag;if(!g?.on)return;const r=g.hs.getBoundingClientRect(),dt=Math.min(40,t-(g.last||t));g.last=t;
