@@ -61,7 +61,7 @@ const worth = () => S.bank+sum(S.props,p=>MKT[p.i][1])+sum(S.veh.filter(v=>!v.hi
 let noCase=0;const calledOff = () => {noCase=1;queueMicrotask(()=>noCase=0)};
 const startCase = c => {noCase=0;if(S.rat&&c.role==='accused'){mail('Your police contact','burner','We handled it',`The ${low1(c.title)} thing went away. Keep listening.`);calledOff();return null}if(perk('cop')&&c.role==='accused'&&!c.civil&&!c.suit&&!c.life&&c.jail<=5){S.extra.cop=0;mail('Your family at the station','inbox','Just this once',`We talked to them about the ${low1(c.title)} thing. There won’t be a case. We can’t do that again.`);calledOff();return null}c={id:++S.nid,law:0,day:1,asked:0,...c};if(c.role==='accused'&&!c.suit&&!c.civil)raided(c);S.cases.push(c);U.kc=c.id;if(!has('court')){S.apps.push('court');dropId='court'}return c};
 const chance = k => {let n=cl(sum(k.ev,e=>e[1]),0,6);if(k.law===2)n=k.role==='accused'?Math.ceil(n/2):Math.min(6,n*2);if(k.role==='accused'&&n)n=cl(n+M().court,1,6);return n};
-const lawyer = (b,k) => k&&!noCase&&mail('Dana Whitlock, lawyer','court','I’ll represent you',b+'\n\nThe case is in your Courtroom app.',[['Open the case','kase|'+k.id]]);
+const lawyer = (b,k) => k&&!noCase&&mail('Dana Whitlock, lawyer','court','I’ll represent you',b+(k.srch?'\n\n'+k.srch:'')+'\n\nThe case is in your Courtroom app.',[['Open the case','kase|'+k.id]]);
 /* On the website several phones share one city. net.js fills these in. Everything here also works without it. */
 const NET = {on:0,page:document.querySelector('meta[name="lego-online"]')?'load':null};
 // The same numbers on every phone, for things that happen to the whole city

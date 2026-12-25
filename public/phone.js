@@ -135,7 +135,7 @@ Object.assign(A,{open:open2,homedn(){const h=document.querySelector('.hs');if(h)
  dOffice(){U.lock=0;S.apoc=null;S.king=0;S.elec=null;S.love=Math.max(20,S.love);if(!has('cityhall'))S.apps.push('cityhall');S.mayor??={app:61,bus:34,fund:180000,end:S.day+30,pol:[],next:S.day,tax:15,sal:2500,inc:0,bond:0,ov:0,nat:0,bad:0};open2('cityhall')},
  dHeroCo(){A.dTeam();const c=A.dMake('Service','hero',{n:'Bricktacular Heroes',p:'Rent a hero',live:1});c.funds=Math.max(c.funds,150000);if(c.pop[0]<20)c.pop[0]=26;while(c.team.length<4)c.team.push(newWorker(c));if(!c.rep)coDay(c,[]);A.co(c.id,'heroes');U.sheet=null},
  dSee(){U.lock=0;S.heroes=1;S.power=mkPow('B',POW.B.findIndex(p=>p[0]==='Clairvoyance'));if(!has('stocks'))S.apps.push('stocks');open2('stocks')},
- dSteal(){U.lock=0;if(!has('burner'))S.apps.push('burner');if(S.items.length<3)for(const b of ['hotel','gun','bank'])S.items.push(...pickItems(b,3000));open2('burner')},
+ dSteal(){U.lock=0;if(!has('burner'))S.apps.push('burner');if(S.items.length<3)for(const b of ['hotel','gun','bank'])S.items.push(...pickItems(b,3000));open2('burner','goods')},
  dStock2(){U.lock=0;S.at='market';if(S.bank<30000)tx('Sample money',30000);A.bld('market');sheet('sup')},
  reset(){const m=S.mode,w=S.two,h=S.heroes,k=S.stark,g=S.goal,gn=S.goalN;S=link(fresh());S.race=newRace();S.mode=m;S.two=w;S.heroes=h;S.stark=k;S.goal=g;S.goalN=gn;for(let i=0;i<6;i++)newPerson();U={lock:1};D={};ban=null;newTips()}});
 const modeBtns = () => `<div class="modes" role="group" aria-label="Difficulty">${Object.entries(MODES).map(([k,v])=>`<button data-a="mode|${k}" class="${k===S.mode?'on':''}" aria-pressed="${k===S.mode}">${v.n}</button>`).join('')}</div>`;

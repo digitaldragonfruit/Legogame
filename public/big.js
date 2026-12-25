@@ -43,7 +43,6 @@ const LOUD = [
 [/fired you\.$|so you were fired/,'You were fired','dunder'],
 [/ left you$/,'','main'],
 [/broke into your place/,'Your home was robbed','homealone'],
-[/found stolen things/,'The police searched your home','police'],
 [/raided your lab/,'The police raided your lab','police'],
 [/^You were thrown out/,'You were thrown out','main'],
 [/passed out from hunger/,'You passed out from hunger','hosp'],
