@@ -263,7 +263,7 @@ async function enterGame(save){const g=NET.game;if(g.stage==='lobby'){NET.page='
  const b=keep.get('backup');if(b&&b.id===NET.me&&b.code===g.code&&(!save||b.t>save.t))save=b;
  if(!save?.S?.cos)return startLife();
  if((save.S.round||0)!==(g.round||0))return dayOne(save.S);
- S=link(Object.assign(fresh(),save.S));U={...save.U,sheet:save.U?.sheet?.[0]==='pay'?null:save.U?.sheet};D=save.D||{};ban=null;if(!has('property'))S.apps.push('property');NET.saved='';dirty=1;NET.page=null;NET.on=1;lastPush=0;desk();skipOwed();step();draw()}
+ S=link(Object.assign(fresh(),save.S));U={...save.U,sheet:save.U?.sheet?.[0]==='pay'?null:save.U?.sheet};D=save.D||{};ban=null;if(!has('property'))S.apps.push('property');if(!has('food'))S.apps.push('food');NET.saved='';dirty=1;NET.page=null;NET.on=1;lastPush=0;desk();skipOwed();step();draw()}
 // A new life in the same game: what was still on its way goes out, and things people offered the old you go back to them
 let oldLife=null;
 const newLife = () => {oldLife={S,k:NET.me+NET.game.code};startLife()};
