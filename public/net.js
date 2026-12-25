@@ -81,7 +81,7 @@ function mornings(){const g=NET.game,from=NET.from=S.day;let n=0;
 
 // Shares cost the same on every phone. The first phone to reach the morning says what the prices are.
 function samePrices(){const g=NET.game,p=g.prices;if(!NET.many()||S.pxd===S.day)return;if(p?.day===S.day){S.pxd=S.day;for(const k in S.px)if(p.px[k]&&!S.apoc)S.px[k]=[...S.px[k].slice(0,-1),+p.px[k]||S.px[k].at(-1)]}}
-function presents(){const l=NET.game.gifts.filter(x=>x.to===NET.me);if(!l.length)return;S.gotg??=[];for(const x of l)if(!S.gotg.includes(x.id)){S.gotg.push(x.id);const who=nameOf(x.from);if(x.amt)tx('From '+who,x.amt);if(x.k&&x.k!=='div'){fromPeer(x);continue}if(x.k)fromPeer(x);mail(who,x.amt?'bank':'inbox',x.amt?`Sent you ${usd(x.amt)}`:'A message',(x.say||'No note.')+(x.amt?`\n\nIt’s in your bank.`:''),[['Answer','sendto|'+x.from]])}
+function presents(){const l=NET.game.gifts.filter(x=>x.to===NET.me);if(!l.length)return;S.gotg??=[];for(const x of l)if(!S.gotg.includes(x.id)){S.gotg.push(x.id);const who=nameOf(x.from);if(x.amt)tx('From '+who,x.amt);if(x.k&&x.k!=='div'){fromPeer(x);continue}if(x.k)fromPeer(x);if(x.k==='div'&&!x.amt)continue;mail(who,x.amt?'bank':'inbox',x.amt?`Sent you ${usd(x.amt)}`:'A message',(x.say||'No note.')+(x.amt?`\n\nIt’s in your bank.`:''),[['Answer','sendto|'+x.from]])}
  S.gotg=S.gotg.slice(-80);dirty=1;const ids=l.map(x=>x.id);checkIn().then(ok=>ok&&NET.call('got',{gifts:ids})).catch(()=>{})}
 function whoWon(){const g=NET.game;if(!NET.many()||S.goal==='free'||S.won||S.dead)return;
  if(!g.won){if(S.goal==='rich'&&S.day>g.rules.days&&S.day===g.day){const l=g.players.map(p=>({id:p.id,s:NET.status[p.id]}));if(l.every(x=>x.s?.score&&(x.s.score.day>=S.day||Date.now()+NET.skew-x.s.seen>300000)))NET.call('won',{who:l.sort((a,b)=>b.s.score.worth-a.s.score.worth)[0].id}).catch(()=>{})}return}
@@ -278,7 +278,7 @@ async function enterGame(save){const g=NET.game;if(g.stage==='lobby'){NET.page='
  const b=keep.get('backup');if(b&&b.id===NET.me&&b.code===g.code&&(!save||b.t>save.t))save=b;
  if(!save?.S?.cos)return startLife();
  if((save.S.round||0)!==(g.round||0))return dayOne(save.S);
- S=link(Object.assign(fresh(),save.S));U={...save.U,sheet:save.U?.sheet?.[0]==='pay'?null:save.U?.sheet};D=save.D||{};ban=null;if(!has('property'))S.apps.push('property');if(!has('food'))S.apps.push('food');NET.saved='';dirty=1;NET.page=null;NET.on=1;lastPush=0;desk();skipOwed();step();draw()}
+ S=link(Object.assign(fresh(),save.S));U={...save.U,sheet:save.U?.sheet?.[0]==='pay'?null:save.U?.sheet};D=save.D||{};ban=null;if(!has('property'))S.apps.push('property');if(!has('food'))S.apps.push('food');NET.saved='';dirty=1;NET.page=null;NET.on=1;lastPush=0;desk();dvFix();skipOwed();step();draw()}
 // A new life in the same game: what was still on its way goes out, and things people offered the old you go back to them
 let oldLife=null;
 const newLife = () => {oldLife={S,k:NET.me+NET.game.code};startLife()};

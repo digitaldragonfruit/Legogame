@@ -38,7 +38,7 @@ function morning(){
  loanMorning(o);
  const ev=stockMorning(o);peopleMorning(o);famMorning(o);labMorning(o);
  foodLots();S.food-=1;const ate=S.food>=0;if(!ate){S.food=0;o.push(['You went to bed hungry. No level-ups today.'])}hungerMorning(o,ate);spoilMorning(o);if(S.sick)o.push(['You’re still sick. Get pills at the hospital.']);
- for(const c of [...S.cos])if(c.live){coDay(c,o);if(S.cos.includes(c)&&c.rep)o.push([esc(c.n)+(mineOf(c)>=0?' made':' lost'),mineOf(c)]);
+ for(const c of [...S.cos])if(c.live){coDay(c,o);if(S.cos.includes(c)&&c.rep){o.push([esc(c.n)+(c.rep.profit>=0?'’s profit':'’s loss'),c.rep.profit]);if(c.rep.boss>=1)o.push(['Your pay for running '+esc(c.n),c.rep.boss]);if(c.rep.div>=1)o.push(['Dividend from '+esc(c.n),c.rep.div])}
   if(c.leak){c.leak=0;const w=c.k==='weapons'&&c.t==='Manufacturing';startCase({role:'accused',title:w?'Illegal arms deal':'Money laundering',vs:'Lego City Police',ev:[['Bank records',2],['Somebody talked',2]],jail:w?20:12});lawyer(w?'Investigators found out who you’ve been selling to.':'Investigators say '+c.n+' has been cleaning stolen money.',S.kase)}}
  S.jury=0;for(const k of S.cases){k.day++;if(k.day===3)mail('Dana Whitlock, lawyer','court','The verdict is today',`Two days are up in the ${low1(k.title)} case. Be in the court room and we’ll find out.`,[['Open the case','kase|'+k.id]])}
  washMorning(o);teamMorning(o);gunMorning();healNight();crimeNight(o);raidMorning(o);faceMorning(o);fameMorning(o);mayorMorning(o);bankDecides();coolCash(o);if(S.stars&&++S.clean>=5){S.stars--;S.clean=0;o.push(['Five quiet days. You lost a wanted star.'])}

@@ -25,7 +25,7 @@ const wage = c => sum(c.team,w=>w.pay)*(c.t==='Service'?1+(c.up||0)*.6:1)+(c.mgr
 const avgProfit = c => c.hist.length?sum(c.hist.slice(-7),x=>x)/Math.min(7,c.hist.length):0;
 // What a week usually makes. A company's first good day doesn't count as a whole week
 const steady = c => c.hist.length?sum(c.hist.slice(-7),x=>x)/cl(c.hist.length,5,7):0;
-const coVal = (c=S.co) => {if(!c)return 0;if(c.t==='Corp')return c.priv?c.val:S.px[c.k].at(-1)*STK.find(s=>s[0]===c.k)[2];
+const coVal = (c=S.co) => {if(!c)return 0;if(c.t==='Corp')return c.priv?c.val+Math.max(0,c.funds):S.px[c.k].at(-1)*STK.find(s=>s[0]===c.k)[2];
  if(c.t==='Investing')return Math.max(0,20*Math.max(0,steady(c))+c.funds-(c.iv.owe||0));
  if(c.t==='Rental')return Math.max(0,c.funds+5*Math.max(0,steady(c)));
  return Math.max(0,Math.round((20*Math.max(0,steady(c))+150*Math.max(0,c.pop[0]-10)+c.funds+.5*(c.whc||0)+sum((c.prods||[]).filter(p=>p.own),p=>5000*(1+lvls(p)))+(c.suit?.3*suitSpent(c.suit):0))/1000)*1000)};
@@ -66,9 +66,9 @@ function coDay(c,o){
  if(!S.cos.includes(c))return;
  c.cm=0;if(c.qd>0&&--c.qd===0)c.qb=0;if(c.mxd>0&&--c.mxd===0)c.mx=1;
  c.hist.push(Math.round(c.rep?.profit||0));if(c.hist.length>14)c.hist.shift();
+ autoDiv(c);
  if(c.pub){const v=coVal(c)/1000;c.pub.px.push(Math.max(1,Math.round(v*rnd(.96,1.05))));if(c.pub.px.length>8)c.pub.px.shift()}
  if(c.pub&&voted(c)){}
- if((c.out||c.own<100)&&c.rep?.profit>0){const y=Math.round(c.rep.profit*.6);c.funds-=y;tx('Your share of '+c.n,y*c.own/100)}
  for(const w of c.team||[]){w.mood=cl(w.mood+(w.mood>55?-1:.6)*(m.start>1&&w.mood>55?1.3:1),0,100);if(w.mood<22&&c.team.length>1&&Math.random()<.3){c.team=c.team.filter(x=>x!==w);mail(w.n,'business','I quit','I’ve had enough. Good luck with '+c.n+'.')}}
  if(c.funds<0&&c.team?.length>1){const w=c.team.pop();o.push([esc(c.n)+' couldn’t make payroll. '+w.n+' quit.'])}
  if(c.funds<-6000-.5*Math.max(0,avgProfit(c)))return endCo(c,'The company ran out of money and couldn’t pay its bills, so we’ve shut it down.');
@@ -107,7 +107,7 @@ function sellDay(c,o){
  cost.push(['Wages',wage(c)],[sv?'Supplies':'Materials',mat],['Rent and bills',(sv?120:450)*(1+(c.up||0)*.6)+LOCS[c.loc||0][1]/20],['Ads',sum(c.ads,a=>ALLADS[a][1])]);if(c.k==='hero'&&S.team){cost.push(['The heroes and their base',tDay(S.team)]);rev+=spons(S.team)}if(roy)cost.push(['Blueprints',roy]);softCost(c,rev,cost);if(cut)cost.push([k.shop+'’s cut',cut]);if(bad>1)cost.push(['Materials that went to waste',bad]);
  report(c,rev,cost,sold,cap,want);if(!sv)c.funds+=mat+bad;rivalsDay(c,o)}
 const mfOf = (c,p) => p.F*(c.k==='other'?(MATS[c.matk]||MATS.Plastic)[1]:kd(c).mf)*(1+.02*lvls(p)-(p.lv?.Cheap?.08*p.lv.Cheap:0));
-function report(c,rev,cost,sold,cap,want){let out=sum(cost,x=>x[1]);if(rev>out&&(c.ceo||c.out||c.own<100)){const b=(rev-out)*.2;cost.push([c.ceo||c.out?'CEO, 20% of profit':'You, for running it, 20%',b]);out+=b;if(!c.ceo&&!c.out)tx('CEO pay, '+c.n,b)}c.funds+=rev-out;c.rep={day:S.day,sold:Math.round(sold),cap,want,rev,cost,out,profit:rev-out};c.tot=(c.tot||0)+rev-out}
+function report(c,rev,cost,sold,cap,want){let boss=0,out=sum(cost,x=>x[1]);if(rev>out&&(c.ceo||c.out||c.own<100)){const b=(rev-out)*.2;cost.push([c.ceo||c.out?'CEO, 20% of profit':'You, for running it, 20%',b]);out+=b;if(!c.ceo&&!c.out)tx('CEO pay, '+c.n,boss=b)}c.funds+=rev-out;c.rep={day:S.day,sold:Math.round(sold),cap,want,rev,cost,out,profit:rev-out,boss};c.tot=(c.tot||0)+rev-out}
 function rivalsDay(c,o){
  const m=M(),sv=c.t==='Service',sh=cityShare(c),k=kd(c),r0=c.t==='Service'?c.price/k.fair:(p=>p?p.price/fairOf(p):1)(c.prods.find(p=>p.on&&!p.big));
  for(const x of [...c.riv]){

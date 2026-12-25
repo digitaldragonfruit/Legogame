@@ -43,6 +43,7 @@ A solo game keeps a copy of its last 5 mornings. On the phone: **Party app > Som
 | `public/casino.js` | The casino in the back room of the hideout: chips, blackjack and Texas Hold'em, and how people there play |
 | `public/food.js` | The Food app: every food, best deal first, and where to buy it |
 | `public/folders.js` | The home screen: moving apps around and folders |
+| `public/dividend.js` | Dividends: getting money out of a company, by hand or a part of each day's profit |
 | `public/debt.js` | Loans, missed payments, closing a company, bankruptcy, selling an app and going hungry |
 | `lib/game.mjs` | What the server does: parties, the clock, skip votes and shared events |
 | `netlify/functions/api.mjs` | Connects the server to Netlify and its storage |
