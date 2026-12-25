@@ -7,7 +7,7 @@ import vm from 'node:vm';
 const src = await readFile(new URL('../public/people.js', import.meta.url), 'utf8');
 const part = src.slice(src.indexOf('const die = '), src.indexOf('const heirs = '));
 const life = (players = 1, S = {}) => {
-  const box = { S: { hp: 12, bank: 500, job: 'Chef', ...S }, U: {}, A: {}, NET: { many: () => players > 1 }, sheet() {} };
+  const box = { S: { hp: 12, bank: 500, job: 'Chef', ...S }, U: {}, D: {}, A: {}, NET: { many: () => players > 1 }, sheet() {} };
   return { S: box.S, A: box.A, ...vm.runInNewContext(part + ';({ die, canWake })', box) };
 };
 

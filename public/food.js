@@ -17,8 +17,9 @@ V.food = () => {const l=foodRank(),h=l.filter(f=>soldAt(f).includes(S.at)),bad=b
  return hd('food','Food',`<div class="big">${pl(S.food,'day')}<span class="un2"> of food</span></div><p>${S.food<1?'That’s not enough for tonight. Buy something.':'You eat 1 day of food a day.'}</p>`)+
   (S.sick?`<div class="warn red"><b>You’re sick.</b> The hospital sells pills.${btn('Go to the hospital','at|hosp|pills','w')}</div>`:'')+
   (bad?`<div class="warn"><b>${foodD(bad)} of your food goes bad tonight.</b></div>`:'')+
+  (trackM()<1?sm(`Hard track doubles food prices until ${trackEnd()}. Cooking at home costs the same.`):'')+
   (h.length?sec('You’re at '+nm(S.at),list(h.map(f=>foodRow(f,1)).join(''))):'')+
-  (hasF('Stove')?sec('At home',list(row('Cook at home',S.cookd===S.day?'You cooked today':'2 days of food',usd(50*M().food),S.cookd===S.day?'':'cook1'))):'')+
+  sec('At home',list(hasF('Stove')?row('Cook at home',S.cookd===S.day?'You cooked today':'2 days of food',usd(50*M().food),S.cookd===S.day?'':'cook1'):row('Cook at home',`2 days of food for ${usd(50*M().food)}, once a day. You need a stove first, ${usd(sP(FURN.Stove[0]))} at ${nm('shakes')}`,'','at|shakes|sheet~fshop~shakes')))+
   sec('All food, best deal first',list(l.map(f=>foodRow(f)).join('')))};
 SH.foodat = f => {const l=soldAt(f).sort((a,b)=>(b===S.at)-(a===S.at));
  return `<h2>${f}, ${usd(foodP(f))}</h2><p>${foodGives(f)}.${M().keep&&FOOD[f][1]>foodUse(f)?` Leftovers go bad after ${pl(M().keep,'day')}, so you’ll only eat about ${foodUse(f)} of them.`:''}</p>${third(f)?'<p class="warn in">You just had this twice. A third one in a row makes you sick.</p>':''}<p class="lab">Where do you want to buy it?</p><div class="tiles buy">${l.map(b=>`<button data-a="at|${b}|eat~${f}"><img src="img/${BLD[b].i}.webp" alt=""><b>${nm(b)}${areaOf(b)===nm(b)?'':`<small>${areaOf(b)}</small>`}</b>${b===S.at?'<i>You’re here</i>':''}</button>`).join('')}</div>`};

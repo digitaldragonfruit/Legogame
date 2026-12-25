@@ -114,8 +114,8 @@ SH.ticket = () => S.tick===S.day?`<h2>One free day</h2><p>The gate opens. You ca
 A.tickgo = n => {if(S.tick!==S.day)return A.close();S.tick=0;if(+n){for(const k of ['Pet','Photography'])S.skills[k]=Math.min(16,S.skills[k]+1);S.hp=100;return sheet('say','You fed a triceratops','Pet and Photography went up a level, and you feel amazing.')}tx('Jurassic Adventures ticket',15000);sheet('say','Sold','A family of four could not believe their luck.')};
 
 /* small rules used all over */
-const foodP = f => FOOD[f][0]*M().food*(rule('track')==='hard'?2:1)*(S.half===S.day?.5:1);
-// The hard track pays half for your first 10 days
+const foodP = f => FOOD[f][0]*M().food*(trackM()<1?2:1)*(S.half===S.day?.5:1);
+// For your first 10 days, the hard track pays half and food costs double
 const trackM = () => rule('track')==='hard'&&S.day-(S.born||0)<10?.5:1;
 const payNow = n => Math.round(n*trackM()), trackEnd = () => `the morning of day ${(S.born||0)+10}`;
 function perkMorning(o){if(perk('sib')&&S.day%2===0&&!S.jail){addV(21,1);o.push(['Your brother left his van for the day.'])}
