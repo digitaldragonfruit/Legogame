@@ -14,7 +14,9 @@ const needSk = v => v.team?'A super team with somebody in it':v.any?'Any skill a
 const needServ = v => needSk(v)+(v.job?' and '+needJob(v):'');
 const avgSk = c => c.team.length?sum(c.team,w=>w.sk)/c.team.length:0;
 const workOf = w => wF(w)*(.6+.1*w.sk)*cl(.55+w.mood/130,.55,1.15);
-const teamWork = c => (c.k==='hero'?Math.min(sum(c.team,workOf)*1.6,heroCap()/.9):sum(c.team,workOf)+botWork(c)+helpW(c))*cl(1+(c.cm||0)/Math.max(1,c.team.length)*(Math.abs(c.cm)>1?1:1.6),.4,1.6)*(1+.6*(c.up||0));
+// What you can see of somebody's work: a slow worker looks like anybody else until people complain
+const seenOf = w => workOf(w)/(w.flaw==='slow'&&!w.caught?.75:1);
+const teamWork = (c,of=workOf) => (c.k==='hero'?Math.min(sum(c.team,of)*1.6,heroCap()/.9):sum(c.team,of)+botWork(c)+helpW(c))*cl(1+(c.cm||0)/Math.max(1,c.team.length)*(Math.abs(c.cm)>1?1:1.6),.4,1.6)*(1+.6*(c.up||0));
 const mates = c => c.grp?S.cos.filter(x=>x!==c&&x.grp===c.grp):[], partner = c => {const m=mates(c);return m.find(x=>x.t==='Software')||m[0]};
 const joinQ = c => {const n=mates(c).length;return n?Math.min(.11,.05+.02*n):0};
 const teamQ = c => .82+.045*avgSk(c)+(c.qb||0)+joinQ(c)+(c.t==='Service'&&skServ(c.k)?.03:0)+(c.arc?.07:0)+(c.k==='hero'?heroQ():0);
@@ -78,14 +80,25 @@ function coDay(c,o){
 function fade(c){const m=M(),sv=c.t==='Service';let g=[0,0,0];for(const a of c.ads){const x=ALLADS[a];g[x[3]||0]+=x[2]}const l=LOCS[c.loc||0];g[0]+=l[2]*.35;
  if(sum(g,x=>x)>=1.9)c.quiet=0;else c.quiet=Math.min(5,c.quiet+(g[0]?0:1));
  for(let a=0;a<3;a++)c.pop[a]=cl((c.pop[a]+g[a]*1.6*45/(45+c.pop[a]))*(1-Math.min(.5,[.02,.03,.05,.09,.14,.2][c.quiet]*m.fade*(sv?1.15:1))),a?0:1,100)}
+// Splits the team's work over everything people asked for. Returns how many of each get done, never more work than there is
+function shareWork(O,room){
+ const use=sum(O,o=>o.w*o.F);if(use<=room+1e-9)return O.map(o=>o.w);
+ const fr=Math.max(0,room)/use,n=O.map(o=>Math.floor(o.w*fr)),by=O.map((o,i)=>i).sort((a,b)=>O[b].w*fr-n[b]-O[a].w*fr+n[a]);
+ let left=room-O.reduce((t,o,i)=>t+n[i]*o.F,0),did=1;
+ while(did){did=0;for(const i of by)if(n[i]<O[i].w&&O[i].F<=left+1e-9){n[i]++;left-=O[i].F;did=1}}
+ return n}
+// Everything that kept the team from doing a normal day of work, for the company page. It runs in the morning, when S.day is already the next day
+const slowBy = c => {const tr=c.team.filter(w=>w.trd===S.day-1).map(w=>w.n);return {tr,off:(c.cm||0)+.8*tr.length<-.05?1:0,sad:c.team.filter(w=>w.mood<50).length,slow:c.team.some(w=>w.flaw==='slow'&&!w.caught)?1:0}};
 function sellDay(c,o){
- const k=kd(c),m=M(),sv=c.t==='Service',W=teamWork(c),cost=[];let rev=0,sold=0,cap=0,want=0,mat=0,bad=0,roy=0,cut=0,made=[];fade(c);
+ const k=kd(c),m=M(),sv=c.t==='Service',W=teamWork(c),cost=[];let rev=0,sold=0,cap=0,want=0,mat=0,bad=0,roy=0,cut=0,made=[],why=null;fade(c);
  const area=[1,5,25];
  if(sv){
-  const q=teamQ(c),r=c.price/k.fair;cap=Math.floor(W*k.cap);const O=[{F:1,price:c.price,m:1},...(c.sv||[]).filter(o=>o.on)],b=c.bulk?Math.round(cap*c.bulk[0]):0;let use=0;
-  O.forEach((o,i)=>{o.w=0;const ro=o.price/(k.fair*o.F);for(let a=0;a<=c.reach;a++){const [s,w]=shareOf(c,ro,q,a);o.w+=25*k.sz*k.cap*m.mkt*fameMul(c)*appB(c)*area[a]*rnd(.75,1.25)*w*s/(1+.8*i)/Math.max(1,o.F)}o.w=Math.round(o.w);want+=o.w;use+=o.w*o.F});
-  const room=Math.max(0,cap-b),fr=use>room?room/use:1;let done=0,work=0;for(const o of O){const n=Math.min(o.w,Math.round(o.w*fr));done+=n;work+=n*o.F;rev+=n*o.price;if(o.m)c.sv0=n;else o.last=n;delete o.w}
-  rev+=b*c.price*(c.bulk?.[1]||0);sold=done+b;c.bulk=null;if(c.k==='hero')rev*=heroPrem();cap=use>room?sold:Math.max(sold,cap);mat=(work+b)*k.mat*(c.mx||1);c.rs=say2(c,r,q,cap,want);
+  const q=teamQ(c),r=c.price/k.fair,all=W*k.cap+(c.part||0);cap=Math.floor(all+1e-9);const O=[{F:1,price:c.price,m:1},...(c.sv||[]).filter(o=>o.on)],b=c.bulk?Math.round(cap*c.bulk[0]):0;
+  O.forEach((o,i)=>{o.w=0;const ro=o.price/(k.fair*o.F);for(let a=0;a<=c.reach;a++){const [s,w]=shareOf(c,ro,q,a);o.w+=25*k.sz*k.cap*m.mkt*fameMul(c)*appB(c)*area[a]*rnd(.75,1.25)*w*s/(1+.8*i)/Math.max(1,o.F)}o.w=Math.round(o.w);want+=o.w});
+  const n=shareWork(O,all-b);let done=0,work=0;O.forEach((o,i)=>{done+=n[i];work+=n[i]*o.F;rev+=n[i]*o.price;if(o.m)c.sv0=n[i];else o.last=n[i];delete o.w});
+  // Work that was too little for one more sale counts toward tomorrow, as long as somebody is waiting
+  const short=done<want;c.part=short?cl(all-b-work,0,2.2):0;want+=b;
+  rev+=b*c.price*(c.bulk?.[1]||0);sold=done+b;c.bulk=null;if(c.k==='hero')rev*=heroPrem();why={...slowBy(c),b,big:work>done?1:0};cap=short?sold:Math.max(sold,cap);mat=(work+b)*k.mat*(c.mx||1);c.rs=say2(c,r,q,cap,want);
  }else{
   wkPre(c);matDeal(c,o);batDay(c,o);c.short=0;
   let left=W*(c.bat?.5:1);const F1=2800;
@@ -105,7 +118,7 @@ function sellDay(c,o){
   suitDay(c,o);serDay(c,o);const wk=wkDay(c,o);rev+=wk.rev;cost.push(...wk.cost);
  }
  cost.push(['Wages',wage(c)],[sv?'Supplies':'Materials',mat],['Rent and bills',(sv?120:450)*(1+(c.up||0)*.6)+LOCS[c.loc||0][1]/20],['Ads',sum(c.ads,a=>ALLADS[a][1])]);if(c.k==='hero'&&S.team){cost.push(['The heroes and their base',tDay(S.team)]);rev+=spons(S.team)}if(roy)cost.push(['Blueprints',roy]);softCost(c,rev,cost);if(cut)cost.push([k.shop+'’s cut',cut]);if(bad>1)cost.push(['Materials that went to waste',bad]);
- report(c,rev,cost,sold,cap,want);if(!sv)c.funds+=mat+bad;rivalsDay(c,o)}
+ report(c,rev,cost,sold,cap,want);c.rep.why=why||slowBy(c);if(!sv)c.funds+=mat+bad;rivalsDay(c,o)}
 const mfOf = (c,p) => p.F*(c.k==='other'?(MATS[c.matk]||MATS.Plastic)[1]:kd(c).mf)*(1+.02*lvls(p)-(p.lv?.Cheap?.08*p.lv.Cheap:0));
 function report(c,rev,cost,sold,cap,want){let boss=0,out=sum(cost,x=>x[1]);if(rev>out&&(c.ceo||c.out||c.own<100)){const b=(rev-out)*.2;cost.push([c.ceo||c.out?'CEO, 20% of profit':'You, for running it, 20%',b]);out+=b;if(!c.ceo&&!c.out)tx('CEO pay, '+c.n,boss=b)}c.funds+=rev-out;c.rep={day:S.day,sold:Math.round(sold),cap,want,rev,cost,out,profit:rev-out,boss};c.tot=(c.tot||0)+rev-out}
 function rivalsDay(c,o){
