@@ -267,7 +267,7 @@ async function enterGame(save){const g=NET.game;if(g.stage==='lobby'){NET.page='
 // A new life in the same game: what was still on its way goes out, and things people offered the old you go back to them
 let oldLife=null;
 const newLife = () => {oldLife={S,k:NET.me+NET.game.code};startLife()};
-const settleLife = () => {const o=oldLife;oldLife=null;if(o?.k!==NET.me+NET.game.code)return;S.gotg=o.S.gotg||[];S.outq=o.S.outq||[];(o.S.voff||[]).forEach(giveBack);flushQ()};
+const settleLife = () => {const o=oldLife;oldLife=null;if(o?.k!==NET.me+NET.game.code)return;S.gotg=o.S.gotg||[];S.outq=o.S.outq||[];if((o.S.round||0)===(S.round||0))S.revd=o.S.revd||0;(o.S.voff||[]).forEach(giveBack);flushQ()};
 function startLife(){NET.on=0;NET.page='life';D={sk:{},shop:[],ln1:NET.people.find(p=>p.id===NET.me)?.name||''};U={lock:0};draw()}
 // The party leader restarted the game: the same person begins again on day 1.
 function dayOne(o){const by=leader()?'':nameOf(NET.game.leader);NET.outNews=[];S=link(fresh());startLife();
