@@ -139,6 +139,13 @@ test('taking your time moves the clock when you play alone, never all the way an
   assert.equal(await left(180, T0 + 1000), 20);
   assert.equal(await left(180, T0 + 11_000), 10);
   assert.equal(await left(-60, T0 + 11_000), 10);
+  // Sent again after the internet came back: it counts once, and not on another day.
+  const fresh = await party(memoryStore(), ['Ann']), me = { op: 'pass', id: fresh.ids[0], code: fresh.code, secs: 60, pass: 'abcdef12' };
+  const once = (await fresh.play({ ...me, at: '1d' }, T0 + 1000)).game.end;
+  assert.equal((await fresh.look(T0 + 1000)).game.end, once);
+  assert.equal((await fresh.play({ ...me, at: '1d' }, T0 + 1000)).game.end, once);
+  assert.equal((await fresh.play({ ...me, at: '1n', pass: 'abcdef13' }, T0 + 1000)).game.end, once);
+  assert.equal((await fresh.play({ ...me, at: '1d', pass: 'abcdef14' }, T0 + 1000)).game.end, once - 60_000);
   const two = await party(), end = (await two.look(T0 + 1000)).game.end;
   assert.equal((await two.play({ op: 'pass', id: two.ids[0], code: two.code, secs: 120 }, T0 + 1000)).game.end, end);
 });

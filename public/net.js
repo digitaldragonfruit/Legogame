@@ -13,7 +13,7 @@ Object.assign(NET,{me:null,people:[],game:null,status:{},waiting:[],skew:0,busy:
   try{r=await fetch('/api',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});d=await r.json()}catch{NET.bad++;throw new Error('Can’t reach the city. Check your internet.')}
   NET.bad=0;if(!r.ok)throw Object.assign(new Error(d.error||'Something broke. Try again.'),{told:1});
   if(d.people)NET.people=d.people;
-  if(d.game){const g=NET.game;if(g&&g.code===d.game.code&&(d.now||0)<NET.at)return d;NET.at=d.now;NET.skew=d.now-Date.now();NET.game=d.game;NET.status=d.status;NET.waiting=d.waiting;pre?.(d);if(NET.on)step()}
+  if(d.game){const g=NET.game;if(g&&g.code===d.game.code&&(d.now||0)<NET.at)return d;NET.at=d.now;NET.skew=d.now-Date.now();NET.game=d.game;NET.status=d.status;NET.waiting=d.waiting;pre?.(d);if(NET.on){skipOwed();step()}}
   return d}});
 const go = async f => {if(NET.busy)return;NET.busy=1;NET.err='';draw();try{await f()}catch(e){if(!e.told&&!/reach/.test(e.message))console.error(e);NET.err=e.message;if(NET.on&&!NET.page)sheet('say','That didn’t work',e.message)}NET.busy=0;draw()};
 
@@ -30,6 +30,13 @@ Object.assign(NET,{
  doomOver(won){const a=S.apoc;if(NET.on&&!NET.applying&&a?.wid)NET.call('doomOver',{doom:a.wid,won:won?1:0,side:a.side}).catch(()=>{})},
  won(){if(NET.on)NET.call('won',{who:NET.me}).catch(()=>{})},
  sleepBill(o){const c=S.slp??150,at=S.sleep;if(!at||!c)return;if(S.bank>=c&&!S.frozen){tx(at,-c);o.push(['Room at the '+at,-c])}else if(cash()>=c){spendCash(c);o.push([`The ${at} took ${usd(c)} of your cash. Put it back in the tray.`])}else{S.sleep='';o.push(['You couldn’t pay for your room at the '+at+'. You need a new place to sleep.'])}}});
+/* Time you spent that the server hasn't heard about yet. This phone's clock moves right away, and it stays moved when there's no internet. */
+const owedNow = () => (S.owe||[]).filter(o=>o.at===at());
+const skipOwed = (l=owedNow()) => {if(NET.many())return;const g=NET.game,n=sum(l,o=>o.n)*1000,now=Date.now()+NET.skew,less=t=>Math.max(Math.min(t,20000),t-n);if(!n)return;if(g.run)g.end=now+less(g.end-now);else g.left=less(g.left)};
+NET.pass = n => {const o={id:uid(),at:at(),n};S.owe=[...owedNow(),o];skipOwed([o]);tellTime()};
+let telling=0;
+function tellTime(){const o=NET.on&&!telling&&owedNow()[0];if(!o)return;telling=1;const gone=()=>{S.owe=S.owe?.filter(x=>x.id!==o.id)};
+ NET.call('pass',{secs:o.n,at:o.at,pass:o.id},gone).then(()=>{gone();telling=0;tellTime()},e=>{if(e.told)gone();telling=0})}
 const quietly = f => {NET.applying++;try{return f()}finally{NET.applying--}};
 
 /* An apocalypse is the same one for everybody */
@@ -83,9 +90,11 @@ function whoWon(){const g=NET.game;if(!NET.many()||S.goal==='free'||S.won||S.dea
 let dirty=1,pushing=null,lastPush=0;
 const packed = () => {const {pay,...u}=U;return {S,U:u,D}}, noClock = x => JSON.stringify(x,(k,v)=>k==='left'?0:v);
 const score = () => ({name:S.name,worth:Math.round(worth()),job:S.jail?'In jail':S.dead?'Dead':S.job||'',jobId:S.job?S.ji:-1,power:stage(),danger:S.danger,serum:S.pubser===2?2:S.pubser===1?1:0,out:S.jail||S.dead||S.ended?1:0,day:S.day,pow:myPow(),grd:homeSafe(),stars:S.stars,crm:S.lcr?.t||'',crd:S.lcr?.d||0,plots:[...S.plots.filter(p=>p.own).map(p=>p.i),...offered('plot')],land:[...S.props.map(p=>p.i),...offered('prop')]});
-function checkIn(){if(pushing)return pushing;if(!NET.game||!NET.me)return Promise.resolve(false);return pushing=(async()=>{const a={},news=NET.outNews.splice(0,12);let mark='';lastPush=Date.now();
- try{if(NET.on){const p=packed();mark=noClock(p);a.score=score();if(mark!==NET.saved){a.save={...p,t:Date.now()+NET.skew};keep.set('backup',{id:NET.me,code:NET.game.code,...a.save})}if(news.length)a.news=news;if(NET.many()&&!S.apoc&&S.day===NET.game.day&&NET.game.prices?.day!==S.day)a.prices={day:S.day,px:Object.fromEntries(Object.entries(S.px).map(([k,v])=>[k,v.at(-1)]))}}
-  const d=await NET.call('sync',a);if(d.moved){NET.on=0;NET.page='moved';draw();return false}if(mark)NET.saved=mark;dirty=0;if(NET.page==='lobby'){if(NET.game.stage==='play')await enterGame();redraw()}return true}
+function checkIn(){if(pushing)return pushing;if(!NET.game||!NET.me)return Promise.resolve(false);return pushing=(async()=>{const a={},news=NET.outNews.splice(0,12);let mark='',life='';lastPush=Date.now();
+ try{if(NET.on){const p=packed();mark=noClock(p);life=noClock([p.S,p.D]);a.score=score();
+  // Looking around the phone without doing anything isn't worth sending the whole save each time
+  if(mark!==NET.saved&&(life!==NET.life||Date.now()-NET.lifeT>15000)){a.save={...p,t:Date.now()+NET.skew};keep.set('backup',{id:NET.me,code:NET.game.code,...a.save})}if(news.length)a.news=news;if(NET.many()&&!S.apoc&&S.day===NET.game.day&&NET.game.prices?.day!==S.day)a.prices={day:S.day,px:Object.fromEntries(Object.entries(S.px).map(([k,v])=>[k,v.at(-1)]))}}
+  const d=await NET.call('sync',a);if(d.moved){NET.on=0;NET.page='moved';draw();return false}if(a.save){NET.saved=mark;NET.life=life;NET.lifeT=Date.now()}dirty=0;tellTime();if(NET.page==='lobby'){if(NET.game.stage==='play')await enterGame();redraw()}return true}
  catch(e){NET.outNews.unshift(...news);if(e.told&&/over|not in that game|gone/.test(e.message)){NET.on=0;NET.game=null;NET.err=e.message;NET.page='who';keep.set('who',null);await load()}else if(NET.bad===3&&NET.on)banner('party','Can’t reach the city','You can keep playing. It’ll catch up by itself.','open|party'),redraw();return false}
  finally{pushing=null}})()}
 if(ONLINE){
@@ -233,14 +242,14 @@ let pageWas='';
 NET.draw = () => {const s=$('screen'),v=s.querySelector('.view'),y=v&&pageWas===NET.page?v.scrollTop:0,f=document.activeElement,fi=f?.id,fa=f?.dataset?.a,full=/^(load|moved)$/.test(NET.page),h=PAGE[NET.page]();s.innerHTML=full?h:`<div class="view">${h}</div>`;const n=s.querySelector('.view');if(n)n.scrollTop=y;pageWas=NET.page;const e=fi&&$(fi)||fa&&[...s.querySelectorAll('[data-a]')].find(e=>e.dataset.a===fa);if(e)e.focus({preventScroll:true})};
 
 /* getting in and out */
-async function load(){NET.page=NET.page||'load';await NET.call('people');const w=keep.get('who');if(w&&NET.people.some(p=>p.id===w))return choose(w);NET.me=null;NET.game=null;NET.page='who'}
-async function choose(id){NET.me=id;keep.set('who',id);NET.game=null;NET.on=0;U.sheet=null;await NET.call('people');const p=NET.people.find(p=>p.id===id);if(!p){NET.page='who';NET.me=null;throw Object.assign(new Error('That name is gone.'),{told:1})}
+async function load(){NET.page=NET.page||'load';await NET.call('people');const w=keep.get('who');if(w&&NET.people.some(p=>p.id===w))return choose(w,1);NET.me=null;NET.game=null;NET.page='who'}
+async function choose(id,known){NET.me=id;keep.set('who',id);NET.game=null;NET.on=0;U.sheet=null;if(!known)await NET.call('people');const p=NET.people.find(p=>p.id===id);if(!p){NET.page='who';NET.me=null;throw Object.assign(new Error('That name is gone.'),{told:1})}
  if(!p.game){NET.page='home';return}NET.at=0;const d=await NET.call('open',{code:p.game});await enterGame(d.save)}
 async function enterGame(save){const g=NET.game;if(g.stage==='lobby'){NET.page='lobby';return}
  const b=keep.get('backup');if(b&&b.id===NET.me&&b.code===g.code&&(!save||b.t>save.t))save=b;
  if(!save?.S?.cos)return startLife();
  if((save.S.round||0)!==(g.round||0))return dayOne(save.S);
- S=link(Object.assign(fresh(),save.S));U={...save.U,sheet:save.U?.sheet?.[0]==='pay'?null:save.U?.sheet};D=save.D||{};ban=null;if(!has('property'))S.apps.push('property');NET.saved='';dirty=1;NET.page=null;NET.on=1;lastPush=0;desk();step();draw()}
+ S=link(Object.assign(fresh(),save.S));U={...save.U,sheet:save.U?.sheet?.[0]==='pay'?null:save.U?.sheet};D=save.D||{};ban=null;if(!has('property'))S.apps.push('property');NET.saved='';dirty=1;NET.page=null;NET.on=1;lastPush=0;desk();skipOwed();step();draw()}
 // A new life in the same game: what was still on its way goes out, and things people offered the old you go back to them
 let oldLife=null;
 const newLife = () => {oldLife={S,k:NET.me+NET.game.code};startLife()};

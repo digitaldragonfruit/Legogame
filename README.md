@@ -21,13 +21,14 @@ npm run dev
 
 Then open http://localhost:8888. Games made this way are gone when you stop it.
 
-`npm test` checks the shared clock, votes, parties and saves.
+`npm test` checks the shared clock, votes, parties and saves, and that the site can be built.
 
 ## Where things are
 
 | Folder | What it is |
 | --- | --- |
-| `public/` | The phone. Plain HTML, CSS and scripts, with no build step. `index.html` lists the scripts in the order they load |
+| `public/` | The phone. Plain HTML, CSS and scripts. `index.html` lists the scripts in the order they load |
+| `build.mjs` | Netlify runs this (`npm run build`). It puts all the scripts in one file so the site opens faster |
 | `public/net.js` | Names, parties, rules, learning skills, saving and staying in step with the other phones |
 | `public/data*.js`, `trade.js` | Names, prices, jobs, odds and other lists. Start here to change a number |
 | `public/deal.js` | Negotiating, plus the good and bad sides of people you can hire |
