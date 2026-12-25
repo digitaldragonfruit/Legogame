@@ -13,3 +13,16 @@ test('shifts follow the hours on the job cards', () => {
   assert.deepEqual(of('Fireman trainee'), [135, 135, 135, 135]);
   for (const n of ['Nurse trainee', 'Field worker', 'Pilot trainee']) assert.ok(of(n).every((s) => s === 270), n);
 });
+
+test('the day’s job task needs a shift first, but contests and risky research don’t', async () => {
+  const src = (await read('duty.js')).match(/^const dutyWk = .*$/m)[0] + (await read('duty.js')).match(/^const dutyNo = .*$/m)[0];
+  const no = (k, o = {}) => new Function('dOpen', 'inCourt', 'dutyK', 'worked', 'offToday', 'S', `${src}; return dutyNo()`)(() => !!o.open, () => !!o.court, () => k, () => !!o.worked, () => !!o.off, { night: 0 });
+  for (const k of ['sell', 'fire', 'law', 'photo', 'pick', 'det', 'swat']) {
+    assert.equal(no(k), 'Go to work first.', k);
+    assert.equal(no(k, { worked: 1 }), '', k);
+    assert.equal(no(k, { open: 1 }), '', k);
+  }
+  for (const k of ['skate', 'puck', 'risk']) assert.equal(no(k), '', k);
+  assert.match(no('sell', { off: 1 }), /day off/);
+  assert.match(no('skate', { court: 1 }), /court/);
+});
