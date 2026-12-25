@@ -147,16 +147,17 @@ if(ONLINE)Object.assign(A,{
  nhere(){go(()=>choose(NET.me))},
  // your new life
  nsk(k,n){const v=(D.sk[k]||0)+ +n;if(v<0||v>5||+n>0&&ptsLeft()<=0)return;D.sk[k]=v},nshop(i){i=+i;const on=D.shop.includes(i);if(!on&&EXTRAS[i][0]>0&&ptsLeft()<EXTRAS[i][0])return;const next=on?D.shop.filter(x=>x!==i):[...D.shop.filter(x=>!(EXTRAS[i][4]&&EXTRAS[x][4]===EXTRAS[i][4])),i],was=D.shop;D.shop=next;if(ptsLeft()<0)D.shop=was},
- nlife(){if(!clean(D.ln1)){NET.err='Give your minifigure a name first.';return}const o=oldLife;if(o?.k!==NET.me+NET.game.code||NET.many())return live1();go(async()=>{await tryKeep('life',{S:o.S,U:{lock:0},D:{}});if(NET.page==='life')live1()})},
+ nlife(){if(!clean(D.ln1)){NET.err='Give your minifigure a name first.';return}const o=oldLife;if(o?.k!==NET.me+NET.game.code||NET.many())return live1();go(async()=>{await tryKeep('life',{S:o.S,U:{lock:0},D:{}});if(NET.page==='life'){live1();undoTip()}})},
  nold(){const o=oldLife;if(o?.k!==NET.me+NET.game.code)return;oldLife=null;S=o.S;U={lock:0};D={};NET.err='';NET.on=1;NET.page=null;step()},
- nundo(){goBack('undo')},
- ncopies(){go(async()=>{D.cps=(await NET.call('copies')).days;D.cp=0;D.cc='';sheet('copies')})},ncp(d){D.cp=+d},nrescue(){goBack('rescue',{day:D.cp,pass:D.cc})}});
+ nundo(){rewindTo('undo')},
+ ncopies(){go(async()=>{D.cps=(await NET.call('copies')).days;D.cp=0;D.cc='';sheet('copies')})},ncp(d){D.cp=+d},nrescue(){rewindTo('rescue',{day:D.cp,pass:D.cc})}});
 /* Playing alone, a life that's about to end for good is kept until the next morning, in case it was the wrong button */
 const keepOld = async (why,p) => {if(!NET.many())await NET.call('keep',{why,save:{...p,t:Date.now()+NET.skew}})};
 // Without internet the game goes on, just without a copy
 const tryKeep = (why,p) => Promise.race([keepOld(why,p),new Promise(r=>setTimeout(r,4000))]).catch(()=>{});
-const goBack = (op,x) => go(async()=>{if(pushing)await pushing;NET.on=0;let d;try{d=await NET.call(op,x)}catch(e){NET.on=1;throw e}oldLife=null;keep.set('backup',null);U={lock:0};await enterGame(d.save);U.sheet=null});
-if(ONLINE){const heir0=A.heir;A.heir=()=>{if(!heirs()[0]||NET.many())return heir0();go(async()=>{await tryKeep('heir',packed());if(S.dead)heir0()})}}
+const rewindTo = (op,x) => go(async()=>{if(pushing)await pushing;NET.on=0;NET.page='load';let d;try{d=await NET.call(op,x)}catch(e){NET.on=1;NET.page=null;throw e}oldLife=null;keep.set('backup',null);U={lock:0};await enterGame(d.save);U.sheet=null});
+if(ONLINE){const heir0=A.heir;A.heir=()=>{if(!heirs()[0]||NET.many())return heir0();go(async()=>{await tryKeep('heir',packed());if(S.dead){heir0();undoTip()}})}}
+const undoTip = () => {if(NET.game.undo)banner('party','Wrong button?','Tap to undo it','sheet|undo')};
 const UNDO = {heir:'You carried on as your child',life:'You started a new life',restart:'You restarted the game'};
 const undoBox = () => {const u=NET.game.undo;return u&&!NET.many()?sec('Wrong button?',card(`<p>${UNDO[u.why]}. If you didn’t mean to, you can go back to right before that until the next morning.</p>${btn('Undo it','sheet|undo','w')}`)):''};
 SH.undo = () => `<h2>Undo it?</h2><p>You go back to right before you tapped. Everything since then is gone. You can only do this once a day.</p>${btn('Go back','nundo','r')}${btn('Stay here','close','yl')}`;
@@ -235,14 +236,14 @@ const ruleSay = r => list(RULES.filter(x=>ruleShown(x[0],r)).map(([k,t,o])=>row(
 const chipCode = c => `<div class="code" aria-label="Party code ${c}">${[...c].map(l=>`<span>${l}</span>`).join('')}</div>`;
 if(ONLINE){V.party = () => {const g=NET.game,now=Date.now()+NET.skew,left=NET.waiting.filter(i=>i!==NET.me),gone=left.some(i=>now-(NET.status[i]?.seen||0)>30000);
  return hd('party','Party',`<p>Day ${S.day}, ${S.night?'night':'day'}. ${g.run?'':g.hold?'The clock starts when everybody is ready.':'The clock is paused.'}</p>`)+
- (NET.bad>2?'<div class="warn">Can’t reach the city right now. Your phone keeps trying.</div>':'')+
+ (NET.bad>2?'<div class="warn">Can’t reach the city right now. Your phone keeps trying.</div>':'')+undoBox()+
  sec('Everybody',list(g.players.map(p=>{const me=p.id===NET.me,s=NET.status[p.id],c=me?score():s?.score;return row(esc(p.name)+(me?' (you)':''),c?`${esc(c.name)}. ${esc(c.job||'Out of work')}${me?'':'<br>'+secs((now-s.seen)/1000)}`:'Making their minifigure',c?short(c.worth):'',me?'':'sheet|friend|'+p.id)}).join('')))+
  sec('Skip the '+dn(),card((NET.many()?`<p>Everybody has to say yes.${S.votes?` Waiting for ${esc(waitNames())}.`:left.length<g.players.length-1?` ${esc(g.players.filter(p=>p.id!==NET.me&&!left.includes(p.id)).map(p=>p.name).join(' and '))} said yes.`:''}</p>`:'')+(S.votes&&NET.many()?btn('Take back my vote','unvote','w')+(gone&&leader()?btn('Go on without them','skipall','yl'):''):btn(NET.many()?'Vote to skip the '+dn():'Skip the '+dn(),'vote','yl'))+btn(g.run?'Pause the clock':'Start the clock','clk','w')))+
  (NET.many()?sec('',btn('Send money or a message','sheet|send','b')):'')+
  sec('Your goal',goalView())+
  sec('Play together',card(`${chipCode(g.code)}<p>On another phone, pick a name and type this code.</p>`))+
  sec('Rules',leader()?card(RULES.filter(x=>x[3]).map(x=>ruleBox(x,g.rules)).join('')+sm('You’re the leader, so you can still change these. The rest was set at the start.')):ruleSay(g.rules)+sm(esc(nameOf(g.leader))+' picks the rules.'))+
- undoBox()+sec('',btn('Switch player','nback','w')+(NET.many()?'':btn('Something broke','ncopies','w'))+restartBtn()+btn('Leave the game','sheet|leave','w'))};
+ sec('',btn('Switch player','nback','w')+(NET.many()?'':btn('Something broke','ncopies','w'))+restartBtn()+btn('Leave the game','sheet|leave','w'))};
  SH.friend = id => {const s=NET.status[id]?.score,own=(s?.land||[]).map(i=>MKT[i]?.[0]).filter(Boolean);return `<h2>${esc(nameOf(id))}</h2>${s?`<p>Playing as ${esc(s.name)}.</p>${kv('Work',esc(s.job||'Out of work'))}${kv('Worth',short(s.worth))}${kv('Buildings',own.length?own.map(esc).join(', '):'None')}`:'<p>They haven’t made their minifigure yet.</p>'}${s?btn('Send money or a message','sendto|'+id,'b')+vsRows(id):''}${leader()?btn('Remove from the party','sheet|kick|'+id,'w'):''}`};
  HELP.party=['Party','Everybody in your party, how they’re doing, and the clock you share.\n\nA day is 6 minutes and a night is 3. Skipping needs a yes from everybody. If you play alone, it happens right away.\n\nTo add somebody, give them the four letter code.']}
 
@@ -285,7 +286,7 @@ const settleLife = () => {const o=oldLife;oldLife=null;if(o?.k!==NET.me+NET.game
 function startLife(){NET.on=0;NET.page='life';D={sk:{},shop:[],ln1:NET.people.find(p=>p.id===NET.me)?.name||''};U={lock:0};draw()}
 // The party leader restarted the game: the same person begins again on day 1.
 function dayOne(o){const by=leader()?'':nameOf(NET.game.leader);NET.outNews=[];S=link(fresh());startLife();
- if(o.start){const {name,ava,sk,shop}=o.start;D={ln1:name,ava:o.gen>1?ava:o.ava||ava,sk:{...sk},shop:shop.map(n=>EXTRAS.findIndex(x=>x[1]===n)).filter(i=>i>=0)};live1();banner('party',by?esc(by)+' restarted the game':'You’re back on day 1','Everything starts over','open|party');return draw()}
+ if(o.start){const {name,ava,sk,shop}=o.start;D={ln1:name,ava:o.gen>1?ava:o.ava||ava,sk:{...sk},shop:shop.map(n=>EXTRAS.findIndex(x=>x[1]===n)).filter(i=>i>=0)};live1();banner('party',by?esc(by)+' restarted the game':'You’re back on day 1',NET.game.undo?'Tap if you didn’t mean to':'Everything starts over',NET.game.undo?'sheet|undo':'open|party');return draw()}
  // Games from before starting picks were saved: fill in what can be told from the save, and let them check it.
  const x=o.extra||{};if(!(o.gen>1)){D.ln1=o.name||D.ln1;D.ava=o.ava||''}
  D.shop=EXTRAS.map((e,i)=>i).filter(i=>({'Perfect genes':o.gene,Prepper:x.prep,'Extra Hard Worker':x.hard,'Friendly person':x.friend,'Brother or sister':x.sib,'Null Event':x.nul,'Police family':x.cop,'Strange birthmark':x.mark,'Rich grandfather':x.cof,'Celebrity parent':x.star})[EXTRAS[i][1]]);

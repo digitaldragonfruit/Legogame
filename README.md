@@ -23,6 +23,10 @@ Then open http://localhost:8888. Games made this way are gone when you stop it.
 
 `npm test` checks the shared clock, votes, parties and saves, and that the site can be built.
 
+## If a glitch breaks somebody's game
+
+A solo game keeps a copy of its last 5 mornings. On the phone: **Party app > Something broke**, then pick a morning. It shows a request number. `node dev/rescue.mjs ABCD-12-0` turns that number into the code to type in. Each code works once.
+
 ## Where things are
 
 | Folder | What it is |
