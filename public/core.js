@@ -39,7 +39,7 @@ const fig = `<svg viewBox="0 0 104 118" aria-hidden="true"><path d="M26 118 34 7
 const hd = (id,t,x='') => {const a=app(id);return `<header class="hd ${a.y?'y':''}" style="background:${a.c}"><div class="top"><button class="ib" data-a="back1" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4 7 12l8 8"/></svg></button><h2>${t}</h2><button class="ib q" data-a="help|${id}" aria-label="How ${a.n} works"><span>?</span></button></div>${x}</header>`};
 const tabs = (l,on) => `<nav class="tabs ${l.length>5?'two':''}" ${l.length>5?`style="--n:${Math.ceil(l.length/2)}"`:''}>${l.map(t=>`<button class="${t[0]===on?'on':''}" data-a="tab|${t[0]}">${t[1]}${t[2]?` <i>${t[2]}</i>`:''}</button>`).join('')}</nav>`;
 const areaOf = b => (AREAS.find(a=>a.b.includes(b))||{n:'Lego City'}).n;
-const pic = b => BLD[b].i?`<img class="ph" src="img/${BLD[b].i}.jpg" alt="${nm(b)} in your Lego city">`:'';
+const pic = b => BLD[b].i?`<img class="ph" src="img/${BLD[b].i}.webp" alt="${nm(b)} in your Lego city">`:'';
 
 /* things that change the game */
 const tx = (t,n) => {n=Math.round(n);S.bank+=n;S.tx.unshift([t,n,S.day]);S.tx.length=Math.min(S.tx.length,16)};
