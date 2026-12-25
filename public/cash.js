@@ -2,11 +2,16 @@
 /* Cash on the table, stolen things, police raids, and seeing the next two days */
 // Three piles: clean cash from the bank, hot money, and dirty money. The phone counts them so nobody spends what they don't have.
 const cash = () => Math.floor(S.cashOut+S.hot+S.dirty);
-const spendCash = n => {let d=Math.min(S.dirty,n);S.dirty-=d;n-=d;d=Math.min(S.cashOut,n);S.cashOut-=d;n-=d;S.hot=Math.max(0,S.hot-n);if(!S.hot)S.hotDays=0};
-SH.cashfix = () => {D.cx??=cash();return `<h2>Count your pile</h2><p>By my count you should have <b>${usd(cash())}</b> in your hand. If you traded cash with somebody at the table, fix it here.</p>${pieces(cash())}<label for="cx">What you really have</label>${num('cx',50,'cx','Your cash')}<div class="sm" id="lv-cx">${LIVE.cx()}</div>${btn('That’s right','cashset','b')}`};
+// Cash the bank can ask about goes first, so what's left at the end is what you can explain
+const spendCash = n => {let d=Math.min(S.dirty,n);S.dirty-=d;n-=d;d=Math.min(S.hot,n);S.hot-=d;n-=d;if(!S.hot)S.hotDays=0;S.cashOut=Math.max(0,S.cashOut-n)};
+// Stolen money that cools off stays in the pile. The bank can still ask about it. It doesn't cool while you're in jail
+const coolCash = o => {if(S.jail||!(S.hotDays>0)||--S.hotDays||!S.hot)return;const n=S.hot;S.hot=0;S.dirty+=n;o.push([`The ${usd(n)} you stole has cooled off. It’s still in your pile.`])};
+const seizeHot = () => {const n=Math.floor(S.hot);S.hot=S.hotDays=0;return n?` The police kept the ${usd(n)} you stole. Put it back in the tray.`:''};
+SH.nocash = () => `<h2>That’s more than I counted</h2><p>By my count you have <b>${usd(cash())}</b> in your hand. If your pile says something else, count it and fix my number.</p>${btn('Count my pile','cashfix|dep','b')}${btn('Change the amount','sheet|dep','w')}`;
+SH.cashfix = back => {D.cx??=cash();return `<h2>Count your pile</h2><p>By my count you should have <b>${usd(cash())}</b> in your hand. If you traded cash with somebody at the table, fix it here.</p>${pieces(cash())}<label for="cx">What you really have</label>${num('cx',50,'cx','Your cash')}<div class="sm" id="lv-cx">${LIVE.cx()}</div>${btn('That’s right','cashset'+(back?'|'+back:''),'b')}`};
 LIVE.cx = () => {const d=(+D.cx||0)-cash();return d>0?`${usd(d)} more. The bank will ask where it came from.`:d<0?`${usd(-d)} less.`:'It matches.'};
-A.cashfix = () => {D.cx=cash();sheet('cashfix')};
-A.cashset = () => {const d=Math.max(0,+D.cx||0)-cash();if(d>0)S.dirty+=d;else if(d<0)spendCash(-d);U.sheet=null};
+A.cashfix = back => {D.cx=cash();sheet('cashfix',back)};
+A.cashset = back => {const d=Math.max(0,+D.cx||0)-cash();if(d>0)S.dirty+=d;else if(d<0)spendCash(-d);U.sheet=null;if(back)sheet(back)};
 
 /* stolen things */
 const itemsV = () => sum(S.items,i=>i.v), KW = {art:'Art',gun:'Weapon',gem:'Valuables',tech:'Electronics',odd:'Odds and ends'};

@@ -74,7 +74,7 @@ function mornings(){const g=NET.game,from=NET.from=S.day;let n=0;
   if(S.apoc&&!S.apoc.slept&&!S.jail){S.night=1;if(!/^(anight|adeath)$/.test(U.sheet?.[0])){U.app=null;U.lock=0;sheet(S.apoc.hitd&&killN()?'adeath':'anight')}return}
   U.sheet=U.app=U.neg=null;S.runc=S.ff=null;if(S.jail)S.job=null,S.ji=-1,S.pay=0;if(S.apoc)S.apoc.slept=S.apoc.slept||1;const pr=S.day+1===g.day;morning();
   if(S.gene)S.sick=0;if(S.hate){const back=Math.round(35*(1-hateN()));S.love+=back-(S.hateb||0);S.hateb=back;if(!hateN())S.hate=S.hateb=0}
-  if(S.jail&&--S.jail<=0){S.jail=0;S.stars=0;S.hot=0;const t=freed();sheet('say','You’re out','You did your time. Your job didn’t wait for you.'+t)}
+  if(S.jail&&--S.jail<=0){S.jail=0;S.stars=0;const t=seizeHot()+freed();sheet('say','You’re out','You did your time. Your job didn’t wait for you.'+t)}
   if(S.runc)S.runc=null}
  U.lock=0;if(S.day-from>1&&S.over?.o){S.over.o.unshift([`${pl(S.day-from,'day')} went by while you were away.`])}
  S.votes=0;if(g.night&&S.day===g.day)nightfall();dirty=1}
@@ -127,7 +127,7 @@ if(ONLINE)Object.assign(A,{
  skip(){A.vote()},skipday(){if(S.day<NET.game.day){if(S.apoc)S.apoc.slept=1;step();return}cast()},skipall(){cast(1)},
  unvote(){NET.call('unvote').catch(()=>{})},
  clk(){NET.call('run',{on:NET.game.run?0:1}).catch(()=>{})},
- serve(){if(NET.many())return A.vote();const n=S.jail;NET.call('jump',{days:n},()=>{S.day=NET.game.day-1;S.stars=0;S.hot=0;S.jail=0;S.job=null;S.ji=-1;S.pay=0;S.night=0;if(S.apoc)S.apoc.slept=1;const t=freed();morning();U.sheet=null;sheet('say','You’re out',`${pl(n,'day')} gone. Your job didn’t wait for you.${t}`)}).then(draw).catch(e=>{sheet('say','That didn’t work',e.message);draw()})},
+ serve(){if(NET.many())return A.vote();const n=S.jail;NET.call('jump',{days:n},()=>{S.day=NET.game.day-1;S.stars=0;S.jail=0;S.job=null;S.ji=-1;S.pay=0;S.night=0;if(S.apoc)S.apoc.slept=1;const t=seizeHot()+freed();morning();U.sheet=null;sheet('say','You’re out',`${pl(n,'day')} gone. Your job didn’t wait for you.${t}`)}).then(draw).catch(e=>{sheet('say','That didn’t work',e.message);draw()})},
  demo(){open2('party')},reset(){if(S.dead)newLife();else sheet('again')},
  rough1(v){v=val(v);S.rough=S.day;if(v>=4){sheet('say','Nobody saw you',`You rolled a ${v}. You slept behind some boxes and left before anyone was up.`,'Next morning','skipday');return}
   if(v>1){S.hp=Math.max(10,S.hp-10);sheet('say','You were thrown out',`You rolled a ${v}. You spent the rest of the night outside and lost 10 health.`,'Next morning','skipday');return}
