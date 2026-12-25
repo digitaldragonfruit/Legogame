@@ -3,6 +3,7 @@
 // job = the experience you need before you can do it on your own, any one of them: [job in JOBS, promotions]. 0 = you worked there a day.
 // It follows the job cards. Work that only needs an ad on its card (cleaning, rides, pets, ads, hacking, dance, coaching, bounties, detective) has none.
 // grp = work for a whole group at once: [who comes, [skill level, most people you can take]]. tier and mul are then the money for each person.
+// days = how many days one job takes ('die' = roll for it). The money comes when it's done.
 // tier = [skill level, money per job]. ch = sixths chance of a client each day. fair/mat/cap/pay = numbers used once it becomes a company.
 const SERV = {
 clean:{n:'House cleaning',sk:{Organization:1},tier:[[1,150],[2,300],[3,500],[6,1500],[10,3000]],ch:3,fair:200,mat:40,cap:3,pay:100,sz:1,w:'Cleaner',it:'job',ph:'Top to bottom clean'},
@@ -14,16 +15,16 @@ photo:{n:'Photography',job:[['News photographer',1]],sk:{Photography:1},mul:100,
 video:{n:'Video making',job:[['News photographer',1]],sk:{Photography:5},tier:[[5,1500]],ch:1,fair:1500,mat:150,cap:.6,pay:400,sz:.8,w:'Videographer',it:'video',ph:'Wedding video'},
 edit:{n:'Editing',job:[['Newspaper editor',0]],sk:{Technology:5},tier:[[5,650]],ch:5,fair:650,mat:30,cap:1.2,pay:300,sz:.8,w:'Editor',it:'edit',ph:'Fast cuts'},
 adv:{n:'Advertising agency',sk:{Technology:5},own:'a computer',tier:[[1,150],[2,1000],[3,4000],[6,6000],[10,7000]],ch:3,fair:1800,mat:200,cap:.7,pay:500,sz:.8,w:'Ad agent',it:'campaign',ph:'Get noticed package'},
-hack:{n:'Hacking for hire',sk:{Technology:5},tier:[[5,500],[7,1500],[8,3000],[10,10000]],ch:3,fair:2200,mat:150,cap:.6,pay:650,sz:.7,w:'Hacker',it:'job',ph:'Security test'},
+hack:{n:'Hacking for hire',sk:{Technology:5},tier:[[5,500],[7,1500],[8,3000],[10,10000]],days:'die',ch:3,fair:2200,mat:150,cap:.6,pay:650,sz:.7,w:'Hacker',it:'job',ph:'Security test'},
 teach:{n:'Tutoring',job:[['Teacher',1]],sk:{Social:2,Intelligence:2},mul:50,grp:['student',[[2,3],[8,4],[14,5]]],ch:6,fair:220,mat:20,cap:3,pay:150,sz:1,w:'Teacher',it:'lesson',ph:'Homework help'},
 dance:{n:'Dance studio',sk:{Acting:3},own:'the dance studio for the day',tier:[[3,150],[6,350],[8,750],[10,1000],[12,1500],[14,2000],[16,3000]],grp:['student',[[3,3],[14,4],[16,5]]],ch:3,fair:300,mat:40,cap:2.5,pay:200,sz:.8,w:'Dance teacher',it:'class',its:'classes',ph:'Beginner class'},
 act:{n:'Acting',job:[['Actor',1]],sk:{Acting:5},tier:[[5,650]],ch:5,fair:900,mat:60,cap:1,pay:400,sz:.7,w:'Actor',it:'show',ph:'Birthday superhero'},
 coach:{n:'Skill coaching',any:10,own:'a computer',tier:[[10,350],[11,750],[12,1000],[13,1500],[14,2000],[16,3000]],grp:['student',[[10,1],[13,2]]],ch:3,fair:700,mat:30,cap:1.3,pay:400,sz:.7,w:'Coach',it:'lesson',ph:'Learn from the best'},
 sales:{n:'Car sales',job:[['Car salesman',0]],sk:{Debate:2},mul:200,ch:2,fair:800,mat:120,cap:1,pay:300,sz:.8,w:'Salesperson',it:'sale',ph:'We find your car'},
 realtor:{n:'Realtor office',job:[['Realtor',1]],sk:{Debate:5},own:'a $500 license',mul:300,ch:2,fair:1600,mat:120,cap:.7,pay:450,sz:.8,w:'Realtor',it:'sale',ph:'Sold in a week'},
-build:{n:'Construction crew',job:[['Construction apprentice',1]],sk:{Hardworking:8},mul:150,ch:5,fair:1200,mat:450,cap:1,pay:300,sz:1.1,w:'Builder',it:'job',ph:'New porch'},
-arch:{n:'Architecture',job:[['Construction apprentice',2]],sk:{Hardworking:8},mul:233,ch:1,fair:3500,mat:300,cap:.35,pay:600,sz:.6,w:'Architect',it:'design',ph:'Dream house plans'},
-land:{n:'Landscaping',job:[['Construction apprentice',2]],sk:{Hardworking:8},mul:175,ch:4,fair:450,mat:110,cap:1.8,pay:200,sz:1,w:'Landscaper',it:'yard',ph:'Weekend yard makeover'},
+build:{n:'Construction crew',job:[['Construction apprentice',1]],sk:{Hardworking:8},mul:300,days:2,ch:5,fair:1200,mat:450,cap:1,pay:300,sz:1.1,w:'Builder',it:'job',ph:'New porch'},
+arch:{n:'Architecture',job:[['Construction apprentice',2]],sk:{Hardworking:8},mul:700,days:3,ch:1,fair:3500,mat:300,cap:.35,pay:600,sz:.6,w:'Architect',it:'design',ph:'Dream house plans'},
+land:{n:'Landscaping',job:[['Construction apprentice',2]],sk:{Hardworking:8},mul:350,days:2,ch:4,fair:450,mat:110,cap:1.8,pay:200,sz:1,w:'Landscaper',it:'yard',ph:'Weekend yard makeover'},
 fix:{n:'Car repair',job:[['Car repairman',1]],sk:{Hardworking:4},mul:450,ch:3,fair:900,mat:330,cap:1.3,pay:250,sz:1,w:'Mechanic',it:'repair',ph:'Fixed by Friday'},
 pilot:{n:'Private flights',job:[['Pilot trainee',1]],sk:{Flying:10},own:'a helicopter or plane',mul:1150,ch:2,fair:9000,mat:3800,cap:.4,pay:1500,sz:.6,w:'Pilot',it:'flight',ph:'Fly over the city'},
 bounty:{n:'Bounty hunting',or:{Fighting:5,Aiming:5},tier:[[5,3000],[6,6000],[10,10000]],ch:3,fair:3000,mat:300,cap:.4,pay:900,sz:.6,w:'Bounty hunter',it:'catch',its:'catches',ph:'We always find them'},

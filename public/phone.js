@@ -34,7 +34,7 @@ function morning(){
  if(NET.on)NET.sleepBill(o);else if(S.sleep&&!S.ls&&S.slp!==0){tx(S.sleep,-150);o.push(['Room at the '+S.sleep,-150])}
  S.veh=S.veh.filter(v=>!v.hired||v.bare);const dv=S.veh.find(v=>v.id===S.drive);if(!dv)S.drive=0;else if(VEH[dv.i][4]&&!dv.elec){tx('Gas',-VEH[dv.i][4]);o.push(['Gas',-VEH[dv.i][4]])}
  const pf0=sum(S.pets,p=>PETS[p.i][2]);if(pf0){tx('Pet food',-pf0);o.push(['Pet food',-pf0])}
- if(S.fl){tx('Newspaper ad',-350);o.push(['Freelance ad',-350])}
+ if(S.fl&&!S.flj){tx('Newspaper ad',-350);o.push(['Freelance ad',-350])}
  loanMorning(o);
  const ev=stockMorning(o);peopleMorning(o);famMorning(o);labMorning(o);
  foodLots();S.food-=1;const ate=S.food>=0;if(!ate){S.food=0;o.push(['You went to bed hungry. No level-ups today.'])}hungerMorning(o,ate);spoilMorning(o);if(S.sick)o.push(['You’re still sick. Get pills at the hospital.']);
