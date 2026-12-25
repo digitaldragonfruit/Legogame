@@ -187,3 +187,4 @@ p+.st{margin-top:8px}
 .ptl{position:sticky;top:0;z-index:5;background:var(--ink);color:#fff;padding:10px 18px;font-weight:600;margin-top:18px}.ptl b{font-size:22px;font-weight:800}
 .stp{display:flex;align-items:center;gap:4px}.stp button{width:44px;height:44px;border-radius:9px;background:#e9eaec;display:grid;place-items:center;font-size:24px;font-weight:700}.stp button:disabled{opacity:.35}.stp i{font-style:normal;font-weight:700;width:26px;text-align:center;font-size:19px}
 .wid .wb button{white-space:nowrap}
+.tiles.buy{margin-top:8px}.tiles.buy button{border:1px solid var(--line)}.tiles.buy small{display:block;font-weight:500;font-size:14px;color:var(--mute)}

@@ -2,7 +2,7 @@
 // Game state and the small helpers every screen uses.
 const SKILLS = {Hardworking:5,Social:3,Debate:4,'Money managing':2,Fighting:2,Aiming:1,Technology:3,Intelligence:2,Athleticism:2,Photography:1,Pet:1,Organization:2,Cooking:1,Medical:0,Acting:1,Farming:1,Flying:0};
 const pick = (n,m) => {const a=[...Array(m).keys()];return Array.from({length:n},()=>a.splice(Math.floor(Math.random()*a.length),1)[0])};
-const fresh = () => ({...fresh4(),day:14,night:0,left:250,run:1,bank:18400,sleep:'Boutique Hotel',at:'bar',apps:['bank','inbox','map','store','jobs','freelance','news','me','connect','property','garage','market','party','place'],
+const fresh = () => ({...fresh4(),day:14,night:0,left:250,run:1,bank:18400,sleep:'Boutique Hotel',at:'bar',apps:['bank','inbox','map','store','jobs','freelance','news','me','food','connect','property','garage','market','party','place'],
  skills:{...SKILLS},crim:0,crimes:[],stars:0,clean:0,hot:0,hotDays:0,gear:[],lic:[],own:{},px:Object.fromEntries(STK.map(s=>[s[0],[s[1]]])),props:[],loans:[],
  mode:'normal',heroes:1,danger:1,two:0,votes:0,cos:[],cases:[],cashOut:600,card:{},hideout:0,look:null,sale:[48,18,41,25,44,16,33],hag:{},deal:{},off:{},offers:[],
  veh:[],pets:[],scan:0,alerts:[],items:[],rob:{},heist:null,list:[0,4,9,17,27,30],fl:null,ask:{},tip:null,tips:[],paid:'',
