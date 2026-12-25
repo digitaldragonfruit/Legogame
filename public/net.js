@@ -213,7 +213,7 @@ const RULES = [
  ['days','How many days?',[[10,'10'],[50,'50'],[100,'100']],0,'',[5,1000,5]],
  ['cash','Starting cash',[[0,'$0'],[300,'$300'],[1000,'$1,000'],[10000,'$10,000']],0,'',[0,1000000,50]],
  ['points','Starting skill points',[[10,'10'],[15,'15'],[20,'20']],0,'',[0,100,1]],
- ['track','Hard track',[['normal','Off'],['hard','On']],0,'Half pay for the first 10 days, food costs double, hard loans and hard property.'],
+ ['track','Hard track',[['normal','Off'],['hard','On']],0,'Half pay and double food prices for the first 10 days, hard loans and hard property.'],
  ['biz','Start with a business',[[0,'No'],[1,'Yes']],0,'A small cleaning company and its license.'],
  ['heroes','Heroes and villains',[[1,'On'],[0,'Off']]],
  ['power','Starting powers',[['none','None'],['random','Random'],['c','Random, Class C only'],['pick','Everybody picks']]],
