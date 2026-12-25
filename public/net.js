@@ -104,6 +104,20 @@ if(ONLINE){
  const leaving=()=>{if(!NET.on||!NET.game)return;const p=packed();if(noClock(p)===NET.saved)return;const save={...p,t:Date.now()+NET.skew};keep.set('backup',{id:NET.me,code:NET.game.code,...save});const b=JSON.stringify({op:'sync',id:NET.me,code:NET.game.code,round:NET.game.round||0,device:NET.device,score:score(),save});if(b.length<60000)fetch('/api',{method:'POST',headers:{'content-type':'application/json'},body:b,keepalive:true}).catch(()=>{})};
  addEventListener('pagehide',leaving);document.addEventListener('visibilitychange',()=>{if(document.hidden)leaving();else if(NET.game){lastPush=0;dirty=1}})}
 
+/* New versions. A phone can keep the game open for days, and then it would keep playing by the old rules. So it looks for a new version
+   now and then, and opens it when you come back to the phone or haven't touched it for a while, never in the middle of something. */
+const APPJS = /made\/app\.\w+\.js/, appJs = document.querySelector('script[src*="made/app."]')?.src.match(APPJS)?.[0]||'';
+let newJs='',lookedT=Date.now(),tapT=0,swapping=0;
+const quiet = () => !document.hidden&&!U.sheet&&!S.must&&!typing()&&!NET.busy&&!NET.bad&&!(NET.on&&(fighting()||S.dead));
+async function lookNew(){if(!appJs||newJs||Date.now()-lookedT<60000)return;lookedT=Date.now();
+ // If the last try didn't help, the new page isn't everywhere yet. Reloading again would only go in circles
+ try{const r=await fetch('/',{cache:'no-store'}),n=r.ok&&(await r.text()).match(APPJS)?.[0];if(n&&n!==appJs&&keep.get('newjs')!==n)newJs=n}catch{}}
+async function openNew(){if(!newJs||swapping||!quiet())return;swapping=1;
+ try{const was=tapT;if((!NET.game||await checkIn())&&quiet()&&tapT===was){keep.set('newjs',newJs);location.reload()}}finally{swapping=0}}
+if(ONLINE&&appJs){document.addEventListener('pointerdown',()=>{tapT=Date.now()});
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)lookNew().then(openNew)});
+ setInterval(()=>{if(document.hidden)return;if(Date.now()-lookedT>600000)lookNew();if(Date.now()-tapT>20000)openNew()},5000)}
+
 /* things you tap in the game that belong to the whole party */
 const cast = force => {if(NET.voting)return;NET.voting=1;const was=dn(),k=at();S.votes=1;U.sheet=null;draw();checkIn().then(()=>NET.call('vote',{at:k,force:force?1:0})).then(()=>{if(at()===k&&NET.many())banner('party','You voted to skip the '+was,'Waiting for '+waitNames(),'open|party')}).catch(e=>{S.votes=0;sheet('say','That didn’t work',e.message)}).finally(()=>{NET.voting=0;draw()})};
 const waitNames = () => NET.waiting.filter(i=>i!==NET.me).map(nameOf).join(' and ')||'the others';
