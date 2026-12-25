@@ -207,3 +207,21 @@ test('a party has no copies, and leaving deletes them all', async () => {
   await one.play({ op: 'leave', ...one.q }, T0 + 2000);
   assert.equal(await one.store.getWithMetadata(`h/${one.code}/${one.id}/1`), null);
 });
+
+test('one rewind per game, and it never gives back a used rewind or a used second chance', async () => {
+  const { play, q, save, sync, nextDay } = await solo();
+  for (let day = 1; day <= 3; day++) { await sync(T0 + day * 1000, save(day, { bank: day * 100 })); await nextDay(T0 + day * 1000 + 200, day); }
+  await sync(T0 + 5000, save(4, { bank: 0, revd: 1, jail: 9 }));
+  await assert.rejects(play({ op: 'rewind', ...q, day: 9 }, T0 + 6000), /no copy/);
+  const d = await play({ op: 'rewind', ...q, day: 3 }, T0 + 6000);
+  assert.deepEqual([d.game.day, d.game.rwd, d.save.S.bank, d.save.S.jail, d.save.S.revd], [3, 1, 300, undefined, 1]);
+  await sync(T0 + 7000, d.save, 1);
+  await assert.rejects(play({ op: 'rewind', ...q, round: 1, day: 2 }, T0 + 8000), /already used/);
+  // A code still works, and doesn't give the rewind back
+  const r = await play({ op: 'rescue', ...q, round: 1, day: 2, pass: rescueCode(q.code, 2, 1) }, T0 + 9000);
+  assert.deepEqual([r.game.day, r.game.rwd, r.save.S.revd], [2, 1, 1]);
+  // A new game gets a new one, and undoing the restart brings the used one back
+  await play({ op: 'keep', ...q, round: 2, why: 'restart', save: r.save }, T0 + 9100);
+  assert.equal((await play({ op: 'restart', ...q, round: 2 }, T0 + 9200)).game.rwd, 0);
+  assert.equal((await play({ op: 'undo', ...q, round: 3 }, T0 + 9300)).game.rwd, 1);
+});
