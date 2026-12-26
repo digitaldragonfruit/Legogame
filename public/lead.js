@@ -1,5 +1,5 @@
 'use strict';
-/* The Sales page of a service company. A sales manager shows who did what, why customers left and the best price, and trains people.
+/* The Sales page of a service company: ads, who it is for, the shop and its app. Later, a sales manager shows who did what, why customers left and the best price, and trains people.
    They also run the salespeople, c.reps = [{id, n, sd, sk, pay, ty, log}], who find customers on top of the ones who come by themselves. Salespeople never do the work, and workers never sell */
 const SMTOP = 1.15; // they never ask for more than this part of what people would pay
 const SMPAY = 400, SMMIN = 5, canSm = c => c.t==='Service'&&c.k!=='hero'&&!c.out;
@@ -56,14 +56,17 @@ SH.smout = () => {const c=S.co,n=repsOf(c).length;return c.sm?`<h2>Let ${c.sm.n}
 // What the sales manager tells you when you open the page
 const smSay = c => {const r=c.rep,n=repsOf(c).length;return !r||!c.team.some(w=>w.log?.length)?'Give me a day to see how things go around here.':r.want>r.cap*1.15?`We sent people away yesterday. ${n?'More salespeople won’t help. ':''}You need more workers, or better ones.`:r.cap>r.want*1.15&&n<REPS?n?'Your workers still have time. One more salesperson could fill it.':'Your workers have time for more customers. Let me hire somebody to go find them.':c.sm.say||'It’s going well. I wouldn’t change a thing.'};
 const why2 = t => t?[[t.time,'Nobody had time for them'],[t.riv,'Went to '+(t.who||'a rival')],[t.price,'Thought it cost too much']].filter(x=>x[0]>0):[];
-V2.sales = c => {
- const m=c.sm,few=c.team.length<SMMIN;
- if(!m){const x=smCand(c);return sec('',card(`<div class="aph">${smFace(x,'lg')}<div><h2>${x.n}</h2><p class="sm">Wants to be your sales manager</p></div></div><div class="chat">“Your people are good at the work. Let me find them more of it.”</div><p>${first(x)} hires and runs salespeople who go out and find customers. They also tell you who’s doing well, why customers leave and what to charge.</p>${btn(`Hire ${first(x)}, ${usd(SMPAY)} a day`,'smgo|1','g',few)}${few?sm(`You need at least ${SMMIN} workers first.`):''}`))}
- const reps=repsOf(c),best=bestPrice(c),pct=c.price/best,ok=pct>.95&&pct<1.05,why=why2(c.lost),cr=c.crews||[],its=n=>itsOf(c,n),days=Math.max(0,...c.team.map(w=>logOf(w).d)),free=loose(c).map(w=>({w,...logOf(w)})).filter(x=>x.d).sort((a,b)=>b.net-a.net);
+// Everything that brings in customers is on this page, from the first day. The sales manager's part opens up later
+V2.sales = c => sec('Ads every day',card(adOpts(c)))+(canSm(c)?repView(c):'')+sec('Who is it for?',card(aimOpts(c)))+sec('Your main shop',card(shopOpt(c)))+forBox(c)+(canSm(c)&&c.sm?statView(c):'');
+const repView = c => {
+ const m=c.sm,few=c.team.length<SMMIN,reps=repsOf(c);
+ if(!m&&few)return sec('Salespeople',card(`<p>Once ${SMMIN} people work for you, you can hire a sales manager. They find salespeople who bring in even more customers.</p>`));
+ if(!m){const x=smCand(c);return sec('Salespeople',card(`<div class="aph">${smFace(x,'lg')}<div><h2>${x.n}</h2><p class="sm">Wants to be your sales manager</p></div></div><div class="chat">“Your people are good at the work. Let me find them more of it.”</div><p>${first(x)} hires and runs salespeople who go out and find customers. They also tell you who’s doing well, why customers leave and what to charge.</p>${btn(`Hire ${first(x)}, ${usd(SMPAY)} a day`,'smgo|1','g')}`))}
+ return sec('Salespeople',card(`<div class="aph">${smFace(m,'lg')}<div><h2>${m.n}</h2><p class="sm">Your sales manager</p></div></div><div class="chat">“${smSay(c)}”</div>`)+(reps.length?list(reps.map(w=>repRow(c,w)).join('')):card('<p>Salespeople go out and find customers, on top of your ads. Your workers do the rest.</p>'))+(reps.length<REPS?btn('Hire a salesperson','sheet|rephire','b'):sm(`${REPS} is the most ${first(m)} can run.`)))};
+const statView = c => {
+ const m=c.sm,best=bestPrice(c),pct=c.price/best,ok=pct>.95&&pct<1.05,why=why2(c.lost),cr=c.crews||[],its=n=>itsOf(c,n),days=Math.max(0,...c.team.map(w=>logOf(w).d)),free=loose(c).map(w=>({w,...logOf(w)})).filter(x=>x.d).sort((a,b)=>b.net-a.net);
  const did=(t,x,a,f)=>row(t,`${x.n} ${its(x.n)}. Brought in ${usd(x.rev)}`,`<span class="${x.net<0?'dn':'up'}">${sg(x.net)}</span><br><small>after pay</small>`,a,f);
- return sec('',card(`<div class="aph">${smFace(m,'lg')}<div><h2>${m.n}</h2><p class="sm">Your sales manager</p></div></div><div class="chat">“${smSay(c)}”</div>`))+
- sec('Salespeople',(reps.length?list(reps.map(w=>repRow(c,w)).join('')):card('<p>They go out and find customers, on top of your ads. Your workers do the rest.</p>'))+(reps.length<REPS?btn('Hire a salesperson','sheet|rephire','b'):sm(`${REPS} is the most ${first(m)} can run.`)))+
- sec('Price',card(`<p>${ok?`<b>${usd(c.price)} is about right</b> for how good your people are.`:`${first(m)} would ask <b>${usd(best)}</b>. You ask ${usd(c.price)}.`}</p>${ok||m.pr?'':btn('Ask '+usd(best),'smprice','b')}`))+
+ return sec('Price',card(`<p>${ok?`<b>${usd(c.price)} is about right</b> for how good your people are.`:`${first(m)} would ask <b>${usd(best)}</b>. You ask ${usd(c.price)}.`}</p>${ok||m.pr?'':btn('Ask '+usd(best),'smprice','b')}`))+
  (c.lost?sec('Why customers left yesterday',why.length?list(why.map(x=>row(x[1],'',x[0])).join('')):card('<p>Nobody left. Everybody who wanted one got one.</p>')):'')+
  (days?sec(days>1?`How your people did in ${days} days`:'How your people did',list(cr.map(k=>{const x=inCrew(c,k).map(logOf),h=headOf(c,k);return did(crewN(k),{n:sum(x,y=>y.n),rev:sum(x,y=>y.rev),net:sum(x,y=>y.net)},'sheet|tmcrew|'+k.id,face({sd:h?.sd??seedOf(k.nm),fm:crewMood(c,k)}))}).join('')+free.map(x=>did(x.w.n,x,'sheet|worker|'+c.team.indexOf(x.w),face({sd:x.w.sd??seedOf(x.w.n),fm:x.w.mood}))).join(''))):'')+
  sec(`What ${first(m)} does for you`,card(opt(!!m.tr,'smset|tr','Trains people',m.did?.length?names(m.did)+' got better yesterday':'One person a day, for the normal fee. Nobody stops working')+opt(!!m.pr,'smset|pr','Sets the price','Whatever earns the most')+btn(`Let ${first(m)} go`,'sheet|smout','w')))};
