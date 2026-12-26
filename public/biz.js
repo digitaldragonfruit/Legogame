@@ -121,17 +121,24 @@ function sellDay(c,o){
  report(c,rev,cost,sold,cap,want);c.rep.why=why||slowBy(c);if(!sv)c.funds+=mat+bad;rivalsDay(c,o)}
 const mfOf = (c,p) => p.F*(c.k==='other'?(MATS[c.matk]||MATS.Plastic)[1]:kd(c).mf)*(1+.02*lvls(p)-(p.lv?.Cheap?.08*p.lv.Cheap:0));
 function report(c,rev,cost,sold,cap,want){let boss=0,out=sum(cost,x=>x[1]);if(rev>out&&(c.ceo||c.out||c.own<100)){const b=(rev-out)*.2;cost.push([c.ceo||c.out?'CEO, 20% of profit':'You, for running it, 20%',b]);out+=b;if(!c.ceo&&!c.out)tx('CEO pay, '+c.n,boss=b)}c.funds+=rev-out;c.rep={day:S.day,sold:Math.round(sold),cap,want,rev,cost,out,profit:rev-out,boss};c.tot=(c.tot||0)+rev-out}
+/* Rivals of a service company. None of this cares whether you made a profit. */
+const RIVGAP = 8, RIVTOP = 4, BIGWAR = 12; // days between two newcomers, most small rivals at once, days a huge company keeps its lowest price
+// The lowest price a rival can ask, as a part of the usual price: what one sale costs them in supplies and wages
+const rivMin = k => cl((k.mat+k.pay*1.5/k.cap)/k.fair,.6,.85);
+const rivCame = (c,m) => c.riv.filter(x=>!x.big).length<Math.min(RIVTOP,m.max+1)&&S.day-(c.rivd??-99)>=RIVGAP&&Math.random()<m.riv*.7;
 function rivalsDay(c,o){
- const m=M(),sv=c.t==='Service',sh=cityShare(c),k=kd(c),r0=c.t==='Service'?c.price/k.fair:(p=>p?p.price/fairOf(p):1)(c.prods.find(p=>p.on&&!p.big));
+ const m=M(),sv=c.t==='Service',sh=cityShare(c),k=kd(c),low=sv?rivMin(k):0,r0=sv?c.price/k.fair:(p=>p?p.price/fairOf(p):1)(c.prods.find(p=>p.on&&!p.big));
  for(const x of [...c.riv]){
+  if(x.pr<low)x.pr=low;
   if(x.war){x.st-=r0<x.pr*.96?2:r0<=x.pr*1.03?1:x.who==='cut'?.4:0;x.d=(x.d||0)+1;
    if(x.st<=0&&!x.city){c.riv.splice(c.riv.indexOf(x),1);c.dead.push(x.n);headline(x.n+' closes its doors',c.n+' won the price war.');wrongd(x.n+'’s owner',c.n+' put them out of business');mail('Daily Bugle','news',x.n+' is finished',`They couldn’t keep up with ${c.n}. Their customers need somewhere to go.`)}
-   else if(!x.big&&(x.d>8||x.city&&x.d>5)){x.war=0;x.d=0;x.pr=.95}}
-  else if(Math.random()<(.012+.012*m.start)*(sh>.4?1.7:1)*(x.who==='cut'?2.2:x.who==='solid'?.2:1)){x.war=1;x.seen=0;x.d=0;x.pr=Math.min(x.pr,r0)*.8;mail(x.n,'business','We just cut our prices',`We’re about ${Math.round((1-x.pr/r0)*100)}% cheaper than you now. ${c.n} is welcome to try and keep up.`,[['See your options','co|'+c.id+'|rivals']])}
+   else if(!x.big&&(x.d>8||x.city&&x.d>5)){x.war=0;x.d=0;x.pr=.95}
+   else if(x.big&&sv&&x.d>BIGWAR){x.war=0;x.d=0;x.pr=.88;mail(x.n,'business','Our sale is over',`Even we can’t lose money forever. Our prices are going back up, but we’re not leaving.`,[['See your options','co|'+c.id+'|rivals']])}}
+  else if(Math.random()<(.012+.012*m.start)*(sh>.4?1.7:1)*(x.who==='cut'?2.2:x.who==='solid'?.2:1)){x.war=1;x.seen=0;x.d=0;x.pr=Math.max(low,Math.min(x.pr,r0)*.8);mail(x.n,'business','We just cut our prices',`${x.pr<r0?`We’re about ${Math.round((1-x.pr/r0)*100)}% cheaper than you now.`:'This is as low as we can go.'} ${c.n} is welcome to try and keep up.`,[['See your options','co|'+c.id+'|rivals']])}
   if(!c.ceo&&x.who==='dirty'&&Math.random()<.05*m.start){const w=c.team.find(w=>w.mood<45);if(w&&c.team.length>1){c.team=c.team.filter(y=>y!==w);mail(w.n,'business','I took another job',x.n+' offered me more, and I wasn’t happy here.')}else if(Math.random()<.5){c.pop[0]=Math.max(1,c.pop[0]-2);o.push([x.n+' is spreading rumors about '+esc(c.n)+'.'])}}
   x.s=cl(x.s*rnd(.985,1.02),.3,3)}
- if(Math.random()<m.giant*.7&&!c.riv.some(x=>x.big)){const x=newRival(c,1);if(x){headline(x.n+' moves in on '+low1(kName(c)),'They can afford to lose money for a very long time.');mail(x.n,'business','Nothing personal','We’re entering your market with much lower prices. We can keep that up longer than you can.',[['See your options','co|'+c.id+'|rivals']])}}
- else if(c.riv.length<m.max+1&&Math.random()<m.riv*(sv?1.2:.8)*(c.rep.profit>0?1.2:.5)){const x=newRival(c);if(x){headline(x.n+' opens for business',c.n+' has company.');o.push([x.n+' is now competing with '+esc(c.n)])}}}
+ if(Math.random()<m.giant*.7&&!c.riv.some(x=>x.big)){const x=newRival(c,1);if(x){c.rivd=S.day;x.pr=Math.max(low,x.pr);headline(x.n+' moves in on '+low1(kName(c)),'They can afford to lose money for a very long time.');mail(x.n,'business','Nothing personal','We’re entering your market with much lower prices. We can keep that up for a long time.',[['See your options','co|'+c.id+'|rivals']])}}
+ else if(sv?rivCame(c,m):c.riv.length<m.max+1&&Math.random()<m.riv*.8*(c.rep.profit>0?1.2:.5)){const x=newRival(c);if(x){c.rivd=S.day;headline(x.n+' opens for business',c.n+' has company.');o.push([x.n+' is now competing with '+esc(c.n)])}}}
 function softDay(c,o){
  const m=M();fade(c);let W=sum(c.team,w=>w.sk*wF(w)*cl(.55+w.mood/130,.55,1.15))*(1+(c.cm||0)*.3),rev=0;const cost=[['Wages',wage(c)],['Servers and bills',150+sum(c.progs.filter(p=>p.live),p=>100+pSum(p,4)*[1,1.5,2.2][c.reach])],['Ads',sum(c.ads,a=>ALLADS[a][1])]],live=c.progs.filter(p=>p.live);
  const fix=c.fix??30;let fw=W*fix/100;W-=fw;if(live.length)for(const p of live)p.h=cl(p.h-rnd(3,7)*(m.start>1?1.15:1)+fw/live.length*2.2/(1+p.k*.7),5,100);else W+=fw;
