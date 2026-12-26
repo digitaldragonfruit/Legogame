@@ -57,7 +57,8 @@ const traitOf = (job,x,k) => x[k]?TRAITS[job][k][x[k]]:null;
 // About a third have a perk and a quarter have a flaw. Flawed people ask for less, special people for more.
 const giveTraits = (job,x) => {if(Math.random()<.36)x.perk=any(Object.keys(TRAITS[job].perk));if(Math.random()<.25)x.flaw=any(Object.keys(TRAITS[job].flaw));x.lk=ri(...LIKE0);x.says={why:x.flaw?TRAITS[job].flaw[x.flaw][1]:any(DULL.why),best:x.perk?TRAITS[job].perk[x.perk][1]:any(DULL.best)};x.asked=[];return x};
 const traitPay = x => (x.perk?1.15:1)*(x.flaw?.86:1);
-const newName = used => {let n;do n=any(FN)+' '+any(LN);while(used?.includes(n)&&Math.random()<.95);return n};
+// People you see together go by their first name, so two of them shouldn't have the same one
+const newName = used => {const l=(used||[]).map(n=>n.split(' ')[0]);let n;do n=any(FN)+' '+any(LN);while(l.includes(n.split(' ')[0])&&Math.random()<.97);return n};
 const QS = {why:'Why did you leave your last job?',best:'What are you best at?'};
 const askBox = (job,x,a) => `<p class="lab">Ask them something</p>${Object.keys(QS).map(q=>x.asked.includes(q)?`<div class="chat">${x.says[q]}</div>`:btn(QS[q],`${a}|${q}`,'w')).join('')}${x.checked?`<p class="sm"><b>Their last boss says:</b> ${x.checked}</p>`:btn('Call their last boss, $50',`${a}|call`,'w',S.bank<50)}`;
 const askThem = (job,x,q) => {if(!x)return;if(q==='call'){if(S.bank<50||x.checked)return;tx('Reference call',-50);const f=traitOf(job,x,'flaw');x.checked=f&&Math.random()<.7?`“${f[0]}. You didn’t hear it from me.”`:f?'“No comment.”':'“Good person. No complaints.”'}else if(QS[q]&&!x.asked.includes(q))x.asked.push(q)};

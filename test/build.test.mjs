@@ -18,6 +18,17 @@ test('the site can be built, with every script in it', async () => {
     const css = await readFile(to + cssName, 'utf8');
     for (const [, path] of css.matchAll(/url\(\.\.\/([^)]+)\)/g)) await readFile(to + path);
     await readFile(to + 'img/main.webp');
+    await assert.rejects(readFile(to + 'try.html'), 'the real site has no test city');
     assert.ok(!/img\/[^'"`)]*\.jpg/.test(await readFile(to + jsName, 'utf8')), 'the pictures are .webp files');
+  } finally { await rm(to, { recursive: true, force: true }); }
+});
+
+test('test sites get a test city that cannot reach the server', async () => {
+  const from = fileURLToPath(new URL('../public/', import.meta.url)), to = (await mkdtemp(join(tmpdir(), 'lego-'))) + '/';
+  try {
+    await build(from, to, true);
+    const page = await readFile(to + 'try.html', 'utf8'), real = await readFile(to + 'index.html', 'utf8');
+    assert.ok(!page.includes('lego-online') && page.includes('made/try.'));
+    assert.ok(real.includes('lego-online') && !real.includes('made/try.'));
   } finally { await rm(to, { recursive: true, force: true }); }
 });
