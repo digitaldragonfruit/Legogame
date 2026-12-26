@@ -7,14 +7,16 @@ const code = (await readFile(new URL('../public/firm.js', import.meta.url), 'utf
 const setup = await readFile(new URL('../public/trade.js', import.meta.url), 'utf8');
 const lists = setup.match(/^const PROM = .*$/m)[0];
 // One firm with a plain bank around it. Bonds don't move, so every number here is exact
+const g0 = { roll: 0.99 };
 const firm = (iv = {}, more = {}) => {
+  g0.roll = 0.99;
   const g = vm.runInNewContext(`${lists}
 const sum=(a,f)=>a.reduce((t,x)=>t+f(x),0),cl=(v,a,b)=>Math.max(a,Math.min(b,v)),rnd=()=>0,esc=String,usd=n=>'$'+Math.round(n),short=usd,pl=(n,a)=>n+' '+a,low1=String,val=Number,M=()=>({start:0}),stk=()=>[0,0,1000],push=()=>{};
-const S={day:1,bank:10000,cos:[],props:[],own:{},px:{},plots:[]},D={},A={close(){}},SH={},LIVE={},said=[],cases=[],mails=[];
+const cases=[],S={day:1,bank:10000,cos:[],props:[],own:{},px:{},plots:[],cases},D={},A={close(){}},SH={},LIVE={},said=[],mails=[];
 const sheet=(...a)=>said.push(a),mail=(...a)=>mails.push(a),headline=()=>{},lawyer=()=>{},startCase=c=>cases.push(c),tx=(t,n)=>{S.bank+=Math.round(n)},steady=()=>0,canDiv=c=>!c.out&&!c.ceo,dvFree=c=>Math.max(0,c.funds),payDiv=(c,n)=>{n=Math.max(0,Math.min(n,dvFree(c)));c.funds-=n;S.bank+=n;return n},sellOff=()=>{};
 const report=(c,rev,cost)=>{const out=sum(cost,x=>x[1]);c.funds+=rev-out;c.rep={profit:rev-out,out}};
 ${code}
-;({S,D,A,cases,mails,ivFree,ivDebt,ivTrust,ivGone,investDay})`, { Math: Object.assign(Object.create(Math), { random: () => 0.99, max: Math.max, min: Math.min, ceil: Math.ceil, floor: Math.floor, round: Math.round }) });
+;({S,D,A,cases,mails,ivFree,ivDebt,ivTrust,ivGone,investDay})`, { Math: Object.assign(Object.create(Math), { random: () => g0.roll, max: Math.max, min: Math.min, ceil: Math.ceil, floor: Math.floor, round: Math.round }) });
   const c = { id: 1, n: 'Cap', t: 'Investing', own: 100, funds: 10000, hist: [], iv: { prom: 0, per: 1, story: 4, rep: 10, put: 'hold', ...iv }, ...more };
   g.S.cos.push(c); g.S.co = c;
   g.days = (n) => { const o = []; for (let i = 0; i < n; i++) g.investDay(c, o); return o; };
@@ -86,4 +88,21 @@ test('a firm from an older game keeps its deal and can use the money now', () =>
   assert.equal(ivFree(c), 9000);
   days(2);
   assert.deepEqual([v.owe, S.bank + c.funds], [0, 19000 - 400 - 10500]);
+});
+
+test('a lie is found the first time on nightmare, and the third time everywhere else', () => {
+  // Story 0 is real estate, and this player owns none
+  for (const [mode, left, jail] of [['nightmare', [-30, -30, -30], 40], ['hard', [20, 20, 0], 0]]) {
+    const { S, A, v, days, cases } = firm({ rep: 20, per: 2, story: 0 });
+    S.mode = mode; A.raise(1); g0.roll = 0.1;
+    assert.deepEqual([1, 2, 3].map(() => { days(1); return v.rep; }), left);
+    assert.equal(cases.length ? cases[0].jail : 0, jail);
+  }
+});
+
+test('nightmare checks on a 1 or 2, and telling the truth is always safe', () => {
+  const a = firm({ rep: 20, per: 2, story: 0 }); a.S.mode = 'nightmare'; a.A.raise(1); g0.roll = 0.34; a.days(3);
+  assert.equal(a.v.rep, 20);
+  const b = firm({ rep: 20, per: 2, story: 0 }); b.S.mode = 'nightmare'; b.S.props.push({ i: 1 }); b.A.raise(1); g0.roll = 0.1; b.days(3);
+  assert.equal(b.v.rep, 20);
 });
