@@ -73,7 +73,7 @@ const effect = (c,e,who) => {
  const w=c.team?.find(x=>x.n===who),p=(c.progs||[]).find(x=>x.n===who);
  if(e.f)c.funds+=e.f;if(e.p)talk(c,e.p);if(e.m&&w)w.mood=cl(w.mood+e.m,0,100);if(e.all)c.team.forEach(x=>x.mood=cl(x.mood+e.all,0,100));
  if(e.q){c.qb=Math.min(.2,(c.qb||0)+e.q);c.qd=6}if(e.w&&w)w.pay=round5(w.pay*(c.t==='Service'?1.06:1.15));if(e.c)c.cm=(c.cm||0)+e.c;if(e.sk&&w)w.sk=Math.min(10,w.sk+1);if(e.quit&&w&&c.team.length>1)c.team=c.team.filter(x=>x!==w);
- if(e.h&&p)p.h=cl(p.h+e.h,5,100);if(e.hall)c.progs.forEach(x=>x.h=cl(x.h+e.hall,5,100));if(e.mat){c.mx=e.mat;c.mxd=5}if(e.bulk)c.bulk=e.bulk;if(e.rep)c.iv.rep=Math.max(Math.min(0,c.iv.rep),c.iv.rep+e.rep);
+ if(e.h&&p)p.h=cl(p.h+e.h,5,100);if(e.hall)c.progs.forEach(x=>x.h=cl(x.h+e.hall,5,100));if(e.mat){c.mx=e.mat;c.mxd=5}if(e.bulk)c.bulk=e.bulk;if(e.rep&&(e.rep<0||ivBusy(c.iv)))c.iv.rep=Math.max(Math.min(0,c.iv.rep),c.iv.rep+e.rep);
  if(e.v){const [ch,u,d]=e.v,x=Math.random()<ch?u:d,a=S.px[c.k];if(c.priv)c.val=Math.round(c.val*(1+x));else a[a.length-1]=Math.max(5,+(a.at(-1)*(1+x)).toFixed(0));c.mul=(c.mul||1)*(1+x*.5);c.lastv=x}
  if(e.L)c.later.push({d:S.day+ri(1,3),L:e.L,who})};
 const fill = (t,c,who) => t.replace(/\$(?!\d)/g,who||'they').replace(/#/g,who||'it').replace(/~/g,low1(kd(c).risk||'a bug'));

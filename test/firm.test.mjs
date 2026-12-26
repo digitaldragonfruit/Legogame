@@ -16,7 +16,7 @@ const cases=[],S={day:1,bank:10000,cos:[],props:[],own:{},px:{},plots:[],cases},
 const sheet=(...a)=>said.push(a),mail=(...a)=>mails.push(a),headline=()=>{},lawyer=()=>{},startCase=c=>cases.push(c),tx=(t,n)=>{S.bank+=Math.round(n)},steady=()=>0,canDiv=c=>!c.out&&!c.ceo,dvFree=c=>Math.max(0,c.funds),payDiv=(c,n)=>{n=Math.max(0,Math.min(n,dvFree(c)));c.funds-=n;S.bank+=n;return n},sellOff=()=>{};
 const report=(c,rev,cost)=>{const out=sum(cost,x=>x[1]);c.funds+=rev-out;c.rep={profit:rev-out,out}};
 ${code}
-;({S,D,A,cases,mails,ivFree,ivDebt,ivTrust,ivGone,investDay})`, { Math: Object.assign(Object.create(Math), { random: () => g0.roll, max: Math.max, min: Math.min, ceil: Math.ceil, floor: Math.floor, round: Math.round }) });
+;({S,D,A,cases,mails,ivFree,ivDebt,ivTrust,ivGone,investDay,ivBusy})`, { Math: Object.assign(Object.create(Math), { random: () => g0.roll, max: Math.max, min: Math.min, ceil: Math.ceil, floor: Math.floor, round: Math.round }) });
   const c = { id: 1, n: 'Cap', t: 'Investing', own: 100, funds: 10000, hist: [], iv: { prom: 0, per: 1, story: 4, rep: 10, put: 'hold', ...iv }, ...more };
   g.S.cos.push(c); g.S.co = c;
   g.days = (n) => { const o = []; for (let i = 0; i < n; i++) g.investDay(c, o); return o; };
@@ -105,4 +105,18 @@ test('nightmare checks on a 1 or 2, and telling the truth is always safe', () =>
   assert.equal(a.v.rep, 20);
   const b = firm({ rep: 20, per: 2, story: 0 }); b.S.mode = 'nightmare'; b.S.props.push({ i: 1 }); b.A.raise(1); g0.roll = 0.1; b.days(3);
   assert.equal(b.v.rep, 20);
+});
+
+test('extra choices only build reputation around a deal, and firms that are in trouble can still recover', () => {
+  const { S, A, v, ivBusy } = firm({ rep: 5 });
+  assert.equal(ivBusy(v), false); // an idle firm gets nothing for being nice, also one from an older game
+  A.raise(1); assert.equal(ivBusy(v), true);
+  v.owe = 0; v.paid = S.day; S.day += 3; assert.equal(ivBusy(v), true);
+  S.day += 1; assert.equal(ivBusy(v), false);
+  v.rep = -4; assert.equal(ivBusy(v), true);
+});
+
+test('no length of deal earns more reputation than Carson’s own 5 points until it takes over 10 days', () => {
+  const PERI = vm.runInNewContext(`${lists};PERI`);
+  for (const [days, , rep] of PERI) assert.ok(rep <= 5 || days > 10);
 });
