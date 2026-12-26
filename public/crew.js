@@ -21,8 +21,7 @@ const fineOf = c => c.crews?.length&&c.team.length?sum(c.team,w=>ldPerk(c,w,'fin
 const callsOf = (c,w) => workOf(w)*paceOf(c,w)*kd(c).cap*CALLS;
 const extraOf = (c,base,all) => {const l=sellers(c),room=Math.max(0,all*1.2-base);if(!l.length||room<=0)return 0;return room*(1-Math.exp(-sum(l,w=>callsOf(c,w)*(w.trd===S.day-1?1-trainOff(c):1))/room))};
 const allShare = (c,r,q,a) => {const p=[...c.pop];p[a]=100;return shareOf({...c,pop:p},r,q,a)[0]};
-const HANDS = ['clean','deliver','video','build','land','fix','move','garden','lock','pool']; // work where people say crew
-const crewW = (c,k) => k.job==='sell'?c.k==='sales'||c.k==='realtor'?'Street team':'Sales team':HANDS.includes(c.k)?'Crew':'Team';
+const crewW = (c,k) => k.job==='sell'?'Sales team':'Work team';
 const crewN = (c,k) => (k.nm||'').split(' ')[0]+'’s '+low1(crewW(c,k));
 const leadRaise = (c,w) => {w.pay=round5(w.pay*1.25)};
 const newLead = c => {const sk=cl(4+Math.floor((c.pop[0]||0)/25)+ri(-1,2),4,9),n=newName(c.team.map(w=>w.n));return {id:++S.nid,n,sd:seedOf(n),sk,mood:65,pay:round5(kd(c).pay*(.7+.12*sk)*1.5),ld:any(Object.keys(LEADS))}};
@@ -52,13 +51,19 @@ const crewRow = (c,k) => {const l=headOf(c,k),t=inCrew(c,k),m=sum(t,w=>w.mood)/t
 const whoPl = c => low1(kd(c).w).replace(/person$/,'peopl')+(/person$/.test(kd(c).w)?'e':'s');
 const itsOf = (c,n) => n===1?kd(c).it:kd(c).its||kd(c).it+'s';
 const perRow = (c,w) => row(w.n+(w.ld?', lead':w.lead?', specialist':''),`Skill ${w.sk}. <span class="${w.mood<40?'dn':''}">${moodW(w.mood)}</span>${eachN(c,w)&&'. '+eachN(c,w)}`,usd(payOf(c,w))+'<br><small>a day</small>','sheet|worker|'+c.team.indexOf(w),face({sd:w.sd??seedOf(w.n),fm:w.mood}));
-const crewBox = c => {if(!canSm(c))return '';const l=c.crews||[];
- return sec(l.length?'Your team leads':'Teams',(l.length?list(l.map(k=>crewRow(c,k)).join('')):card(`<p>Split everybody into teams of up to ${CREWN} and put a lead in charge of each. The lead teaches them, keeps them happy and settles the small things, so you only have to look after the leads.</p>`))+btn('Make a team','tmnew','b',!canCrew(c)||l.length>=6)+(canCrew(c)?'':sm(`You need at least ${SMMIN} people first.`)))};
-const jobOpts = (c,on) => {const car=c.k==='sales'||c.k==='realtor';return opt(on==='do','setd|cj|do','Do the work',car?'They sell to the people who come in':'They take care of your customers')+opt(on==='sell','setd|cj|sell',car?'Find buyers':'Bring in customers',car?'They walk around town and send people to your '+whoPl(c):'They sell for you, but don’t do any of the work themselves')};
+const crewBox = c => {if(!canSm(c))return '';const l=c.crews||[],no=!canCrew(c)||l.length>=6,part=j=>l.filter(k=>k.job===j).map(k=>crewRow(c,k)).join(''),w=part('do'),s=part('sell');
+ return (l.length?'':sec('Teams',card(`<p>Split everybody into teams of up to ${CREWN} and put a lead in charge of each. The lead teaches them, keeps them happy and settles the small things, so you only have to look after the leads.</p>`)))+
+ sec('Work teams',(w?list(w):card(`<p>${workSay(c)}</p>`))+btn('Make a work team','tmnew|do','b',no))+
+ sec('Sales teams',(s?list(s):card(`<p>${sellSay(c)}</p>`))+btn('Make a sales team','tmnew|sell','b',no||doers(c).length<2)+(canCrew(c)?'':sm(`You need at least ${SMMIN} people first.`)))+
+ sec('Sales manager',list(row(c.sm?c.sm.n:'Nobody yet','One person for the whole company, not on any team. They show you the stats','','tab|sales')))};
+const carCo = c => c.k==='sales'||c.k==='realtor';
+const workSay = c => carCo(c)?'They sell to the customers who come in.':'They do the work for your customers.';
+const sellSay = c => carCo(c)?`They go out and find new customers, on top of your ads, and send them to your work teams.`:'They go out and find new customers, on top of your ads. They don’t do any of the work themselves.';
+const jobOpts = (c,on) => opt(on==='do','setd|cj|do','Work team',workSay(c))+opt(on==='sell','setd|cj|sell','Sales team',sellSay(c));
 const pickLead = (c,k) => {const own=c.team.filter(w=>!w.ld).sort((a,b)=>b.sk-a.sk),p=D.cp||'quick',ok=doers(c).length>1||(k?.job||D.cj||'do')==='do',id=k?.id||0;
  return `<label>What is the lead good at?</label>${Object.entries(LEADS).map(([x,l])=>opt(p===x,'setd|cp|'+x,l[0],l[1])).join('')}<label>Promote one of your own</label>${sm('They want 25% more pay.')}${list((k?own.filter(w=>w.tm===k.id).concat(own.filter(w=>w.tm!==k.id)):own).slice(0,6).map(w=>row(w.n,`Skill ${w.sk}. ${moodW(w.mood)}`,usd(round5(w.pay*1.25))+'<br><small>a day</small>',ok||w.tm===id?`tmgo|${id}|own|${c.team.indexOf(w)}`:'',face({sd:w.sd??seedOf(w.n),fm:w.mood}))).join(''))}<label>Or hire somebody from outside</label>${sm(fullW(c)?'24 people is the most one place can hold.':'They already have a specialty, and cost more.')}${list(leadCand(c).map((w,i)=>row(w.n,`${LEADS[w.ld][0]}. Skill ${w.sk}`,usd(w.pay)+'<br><small>a day</small>',fullW(c)?'':`tmgo|${id}|out|${i}`,face(w))).join(''))}`};
-A.tmnew = () => {D.cj='do';D.cp='quick';sheet('tmnew')};
-SH.tmnew = () => {const c=S.co;return `<h2>Make a team</h2><label>What do they do?</label>${jobOpts(c,D.cj||'do')}${pickLead(c)}`};
+A.tmnew = j => {D.cj=j==='sell'?'sell':'do';D.cp='quick';sheet('tmnew')};
+SH.tmnew = () => {const c=S.co;return `<h2>Make a ${D.cj==='sell'?'sales':'work'} team</h2><label>What kind of team?</label>${jobOpts(c,D.cj||'do')}${pickLead(c)}`};
 SH.tmlead = id => {const c=S.co,k=(c.crews||[]).find(k=>k.id==id);return k?`<h2>Pick a new lead</h2>${sm('For '+crewN(c,k)+'.')}${pickLead(c,k)}`:''};
 A.tmgo = (id,how,i) => {const c=S.co,p=LEADS[D.cp]?D.cp:'quick';if(!c||!canSm(c)||how==='out'&&fullW(c))return A.close();
  let k=(c.crews||[]).find(k=>k.id==id);if(!k&&(!canCrew(c)||(c.crews||[]).length>=6))return A.close();
@@ -81,4 +86,4 @@ A.tmbo = (id,j) => {const k=(S.co.crews||[]).find(k=>k.id==id);if(k&&BONUS[+j])k
 A.tmfun = id => {const c=S.co,k=(c.crews||[]).find(k=>k.id==id);if(!k||k.fun===S.day)return;const t=inCrew(c,k);if(c.funds<t.length*100)return;c.funds-=t.length*100;k.fun=S.day;t.forEach(w=>{w.mood=Math.min(100,w.mood+7);w.fed=S.day})};
 A.tmend = id => {const c=S.co,k=(c.crews||[]).find(k=>k.id==id);if(!k)return A.close();for(const w of inCrew(c,k)){if(k.job==='sell')delete w.log;delete w.tm;delete w.ld}c.crews=c.crews.filter(x=>x!==k);U.sheet=null};
 // Tells you which kind of team you are short of
-const crewTip = c => {const r=c.rep;if(!r||!canSm(c)||c.team.length<SMMIN)return '';const s=sellers(c).length;return r.want>r.cap*1.15?s?'More people want you than your team can serve. Move somebody from the '+(c.k==='sales'||c.k==='realtor'?'street':'sales')+' team, or hire.':'':r.cap>r.want*1.25&&!s?`A ${c.k==='sales'||c.k==='realtor'?'street':'sales'} team could bring in more customers.`:''};
+const crewTip = c => {const r=c.rep;if(!r||!canSm(c)||c.team.length<SMMIN)return '';const s=sellers(c).length;return r.want>r.cap*1.15?s?'More people want you than your team can serve. Move somebody from the sales team to a work team, or hire.':'':r.cap>r.want*1.25&&!s?'A sales team could bring in more customers.':''};
