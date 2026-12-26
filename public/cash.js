@@ -1,17 +1,24 @@
 'use strict';
 /* Cash on the table, stolen things, police raids, and seeing the next two days */
 // Three piles: clean cash from the bank, hot money, and dirty money. The phone counts them so nobody spends what they don't have.
+// The smallest piece is a $50 coin, so everything that goes in or out of the pile is in steps of $50
+const r50 = n => Math.round(n/50)*50, down50 = n => Math.floor(n/50)*50, up50 = n => Math.ceil(n/50)*50;
 const cash = () => Math.floor(S.cashOut+S.hot+S.dirty);
 // Cash the bank can ask about goes first, so what's left at the end is what you can explain
-const spendCash = n => {let d=Math.min(S.dirty,n);S.dirty-=d;n-=d;d=Math.min(S.hot,n);S.hot-=d;n-=d;if(!S.hot)S.hotDays=0;S.cashOut=Math.max(0,S.cashOut-n)};
+// A price that isn't in steps of $50 is paid with one more piece, and the change goes to your bank
+const change = n => Math.max(0,Math.min(up50(n),cash())-n);
+const spendCash = n => {const c=change(n);n+=c;if(c)tx('Change',c);let d=Math.min(S.dirty,n);S.dirty-=d;n-=d;d=Math.min(S.hot,n);S.hot-=d;n-=d;if(!S.hot)S.hotDays=0;S.cashOut=Math.max(0,S.cashOut-n)};
+const tookCash = n => {const c=change(n);return `took ${usd(n+c)} of your cash${c?` and put ${usd(c)} of change in your bank`:''}. Put ${usd(n+c)} back in the tray.`};
+// Games from before this could have piles like $1,234
+const tidyCash = () => {for(const k of ['cashOut','hot','dirty'])S[k]=r50(S[k]||0);if(!S.hot)S.hotDays=0};
 // Stolen money that cools off stays in the pile. The bank can still ask about it. It doesn't cool while you're in jail
 const coolCash = o => {if(S.jail||!(S.hotDays>0)||--S.hotDays||!S.hot)return;const n=S.hot;S.hot=0;S.dirty+=n;o.push([`The ${usd(n)} you stole has cooled off. It’s still in your pile.`])};
 const seizeHot = () => {const n=Math.floor(S.hot);S.hot=S.hotDays=0;return n?` The police kept the ${usd(n)} you stole. Put it back in the tray.`:''};
 SH.nocash = () => `<h2>That’s more than I counted</h2><p>By my count you have <b>${usd(cash())}</b> in your hand. If your pile says something else, count it and fix my number.</p>${btn('Count my pile','cashfix|dep','b')}${btn('Change the amount','sheet|dep','w')}`;
 SH.cashfix = back => {D.cx??=cash();return `<h2>Count your pile</h2><p>By my count you should have <b>${usd(cash())}</b> in your hand. If you traded cash with somebody at the table, fix it here.</p>${pieces(cash())}<label for="cx">What you really have</label>${num('cx',50,'cx','Your cash')}<div class="sm" id="lv-cx">${LIVE.cx()}</div>${btn('That’s right','cashset'+(back?'|'+back:''),'b')}`};
-LIVE.cx = () => {const d=(+D.cx||0)-cash();return d>0?`${usd(d)} more. The bank will ask where it came from.`:d<0?`${usd(-d)} less.`:'It matches.'};
+LIVE.cx = () => {const v=+D.cx||0,d=r50(v)-cash();return v%50?`The smallest piece is $50, so I’ll write down ${usd(r50(v))}.`:d>0?`${usd(d)} more. The bank will ask where it came from.`:d<0?`${usd(-d)} less.`:'It matches.'};
 A.cashfix = back => {D.cx=cash();sheet('cashfix',back)};
-A.cashset = back => {const d=Math.max(0,+D.cx||0)-cash();if(d>0)S.dirty+=d;else if(d<0)spendCash(-d);U.sheet=null;if(back)sheet(back)};
+A.cashset = back => {const d=r50(Math.max(0,+D.cx||0))-cash();if(d>0)S.dirty+=d;else if(d<0)spendCash(-d);U.sheet=null;if(back)sheet(back)};
 
 /* stolen things */
 const itemsV = () => sum(S.items,i=>i.v), KW = {art:'Art',gun:'Weapon',gem:'Valuables',tech:'Electronics',odd:'Odds and ends'};

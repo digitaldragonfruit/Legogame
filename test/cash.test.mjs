@@ -4,8 +4,8 @@ import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
 
 const file = await readFile(new URL('../public/cash.js', import.meta.url), 'utf8');
-const pile = (start) => vm.runInNewContext(`const LIVE={},SH={},A={},U={},D={},SEES=/x/,usd=n=>'$'+n,sheet=(...a)=>{U.sheet=a};\n${file}
-;({ S, A, D, U, cash, spendCash, coolCash, seizeHot })`, { S: { cashOut: 0, hot: 0, dirty: 0, hotDays: 0, jail: 0, ...start } });
+const pile = (start) => vm.runInNewContext(`const tx=(t,n)=>{S.bank=(S.bank||0)+n},LIVE={},SH={},A={},U={},D={},SEES=/x/,usd=n=>'$'+n,sheet=(...a)=>{U.sheet=a};\n${file}
+;({ S, A, D, U, cash, tidyCash, tookCash, spendCash, coolCash, seizeHot })`, { S: { cashOut: 0, hot: 0, dirty: 0, hotDays: 0, jail: 0, ...start } });
 
 test('stolen money that cools off is still in the pile', () => {
   const p = pile({ cashOut: 300, hot: 600, hotDays: 3 }), o = [];
@@ -37,4 +37,20 @@ test('counting your pile fixes the number and goes back to the deposit', () => {
   p.A.cashset('dep');
   assert.equal(p.cash(), 300);
   assert.deepEqual([...p.U.sheet], ['dep']);
+});
+
+test('the pile stays in steps of $50, and change goes to the bank', () => {
+  const p = pile({ cashOut: 300, dirty: 200 });
+  assert.match(p.tookCash(130), /took \$150 .* \$20 of change/);
+  p.spendCash(130);
+  assert.deepEqual([p.S.dirty, p.S.cashOut, p.S.bank], [50, 300, 20]);
+  p.D.cx = 412;
+  p.A.cashset();
+  assert.equal(p.cash(), 400);
+});
+
+test('odd piles from older games are rounded', () => {
+  const p = pile({ cashOut: 312.4, hot: 20, hotDays: 2, dirty: 1234 });
+  p.tidyCash();
+  assert.deepEqual([p.S.cashOut, p.S.hot, p.S.dirty, p.S.hotDays], [300, 0, 1250, 0]);
 });
