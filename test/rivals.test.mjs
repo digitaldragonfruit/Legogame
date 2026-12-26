@@ -9,7 +9,7 @@ const pick = (re, s = src) => s.match(re)[0];
 const NIGHT = { start: 2, giant: 0, riv: .18, max: 5 };
 // One service company with a fixed roll. news collects the name of everybody who shows up
 const game = (roll, m = NIGHT) => vm.runInNewContext(`const sum=(a,f)=>a.reduce((t,x)=>t+f(x),0),cl=(v,a,b)=>Math.max(a,Math.min(b,v)),S={day:50},rnd=(a,b)=>(a+b)/2,low1=x=>x,esc=x=>x,kName=()=>'cars',usd=x=>x,pl=(n,a,b)=>n+' '+(n===1?a:b||a+'s');
-Math.random=()=>roll;const M=()=>m,news=[],kd=()=>SERV.sales,cityShare=()=>.2,mail=()=>{},headline=()=>{},wrongd=()=>{},fairOf=()=>1;
+Math.random=()=>roll;const M=()=>m,news=[],kd=()=>SERV.sales,likeShare=()=>.2,mail=()=>{},headline=()=>{},wrongd=()=>{},fairOf=()=>1;
 const newRival=(c,big)=>{const r={n:'R'+news.length,who:'solid',big:big?1:0,s:1,st:big?60:5,pr:big?.66:1,q:1,war:big?1:0};c.riv.push(r);news.push(r.n);return r};
 ${pick(/const SERV = \{[\s\S]*?\n(?=\/\* Manufacturing)/, trade)}
 ${pick(/^const RIVGAP[\s\S]*?^function softDay/m).replace(/function softDay$/, '')}
