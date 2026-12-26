@@ -50,7 +50,7 @@ A solo game keeps a copy of its last 5 mornings. Everybody can go back to one of
 | `public/debt.js` | Loans, missed payments, closing a company, bankruptcy, selling an app and going hungry |
 | `lib/game.mjs` | What the server does: parties, the clock, skip votes and shared events |
 | `netlify/functions/api.mjs` | Connects the server to Netlify and its storage |
-| `dev/` | A small server for trying it on your computer |
+| `dev/` | A small server for trying it on your computer, and the test city that test sites get at `/try.html` |
 
 ## How the shared game works
 

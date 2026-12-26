@@ -8,7 +8,7 @@ import { Script } from 'node:vm';
 
 const at = (path) => fileURLToPath(new URL(path, import.meta.url));
 
-export async function build(from = at('public/'), to = at('dist/')) {
+export async function build(from = at('public/'), to = at('dist/'), test = false) {
   let html = await readFile(from + 'index.html', 'utf8');
   const names = [...html.matchAll(/<script src="([^"]+)"><\/script>\n?/g)].map((m) => m[1]);
   if (!names.length) throw new Error('No scripts found in index.html');
@@ -27,10 +27,18 @@ export async function build(from = at('public/'), to = at('dist/')) {
   await mkdir(to + 'made', { recursive: true });
   await cp(from, to, { recursive: true, filter: (f) => !/\.(js|css|html)$/.test(f) });
   await Promise.all([writeFile(to + 'index.html', html), writeFile(to + jsName, js), writeFile(to + cssName, css)]);
+  // Test sites also get try.html: a ready-made city that never talks to the server
+  if (test) {
+    const extra = await readFile(at('dev/try.js'), 'utf8'), name = named(extra, 'js').replace('app.', 'try.');
+    new Script(js + '\n;\n' + extra);
+    await writeFile(to + name, extra);
+    await writeFile(to + 'try.html', html.replace(/<meta name="lego-online"[^>]*>\n?/, '').replace('</head>', `<script src="${name}" defer></script>\n</head>`));
+  }
   return { files: names.length, jsName, cssName };
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const b = await build();
+  // Netlify says what it is building for. Anything but a test of a pull request counts as the real site
+  const b = await build(undefined, undefined, process.env.CONTEXT === 'deploy-preview');
   console.log(`Put ${b.files} scripts into ${b.jsName}`);
 }
