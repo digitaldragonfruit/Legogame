@@ -7,6 +7,7 @@ const read = (f) => readFile(new URL('../public/' + f, import.meta.url), 'utf8')
 const biz = await read('biz.js'), trade = await read('trade.js'), lead = await read('lead.js'), crew = await read('crew.js');
 const pick = (re, s = biz) => s.match(re)[0];
 const g = vm.runInNewContext(`const sum=(a,f)=>a.reduce((t,x)=>t+f(x),0),cl=(v,a,b)=>Math.max(a,Math.min(b,v)),any=a=>a[Math.floor(Math.random()*a.length)],ri=(a,b)=>a+Math.floor(Math.random()*(b-a+1)),rnd=()=>1,round5=n=>n>=2000?Math.round(n/50)*50:Math.round(n/5)*5;
+const DEALS={},FREPS=10,startDeal=d=>{g0.deal=d},mayTalk=()=>1,g0={};
 const S={day:50,nid:0},A={close(){}},V2={},SH={},D={},U={},sheet=()=>{},seedOf=()=>1,pl=(n,a,b)=>n+' '+(n===1?a:b||a+'s'),low1=x=>x,fullW=c=>c.team.length>=24,mails=[],mail=(...m)=>mails.push(m),usd=x=>'$'+x,wF=()=>1,botWork=()=>0,helpW=()=>0,joinQ=()=>0,skServ=()=>true,M=()=>({mkt:1.16}),fameMul=()=>1,appB=()=>1,HMPAY=250,newName=()=>'Max',BIG={Service:[]};
 const FIELDS={};
 ${pick(/const SERV = \{[\s\S]*?\n(?=\/\* Manufacturing)/, trade)}
