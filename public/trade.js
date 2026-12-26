@@ -183,7 +183,7 @@ Software:[
  ['A bigger company wants to show ads in everything you make.',[['Take the money',{f:2500,p:-2}],['Keep it clean',{p:1}]]],
  ['Your team wants to rebuild the old code.',[['Let them',{hall:18,c:-.5}],['Keep building new things',{hall:-6}]]],
  ['Your servers are full.',[['Buy more',{f:-900,hall:8}],['Hope it holds',{L:[.5,'Everything went down','For six whole hours.',{hall:-20,p:-2}]}]]]],
-Investing:[['A big customer wants a private meeting.',[['Meet them',{rep:1,f:-300}],['Too busy',{}]]],['A reporter asks how you make money.',[['Show the books',{rep:1}],['No comment',{L:[.4,'The story ran anyway','It didn’t look good.',{rep:-2}]}]]]],
+Investing:[['A big customer wants a private meeting.',[['Meet them',{rep:.5,f:-300}],['Too busy',{}]]],['A reporter asks how you make money.',[['Show the books',{rep:.5}],['No comment',{L:[.4,'The story ran anyway','It didn’t look good.',{rep:-2}]}]]]],
 Rental:[['A renter wants a week for the price of five days.',[['Deal',{f:300}],['No',{}]]],['Something came back scratched.',[['Charge them',{f:250,L:[.3,'They told everyone','Fewer people are calling.',{p:-2}]}],['Let it go',{p:1}]]]],
 Corp:[
  ['The board wants to open another location.',[['Open it',{v:[.6,.05,-.04]}],['Not yet',{v:[.8,.006,-.01]}]]],

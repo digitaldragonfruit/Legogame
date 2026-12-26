@@ -136,7 +136,7 @@ const FOE = {weapons:'Stark Industries',food:'City Eats',toys:'Toys R Us',vehicl
 /* Goals. */
 const GOALS = {
 rich:{n:'Richest',t:'Most clean net worth when the days run out. Dirty money doesn’t count.'},
-tycoon:{n:'Tycoon',t:'Run three companies you own at least half of or are CEO of, each worth $250,000. Or hold half of a world market.'},
+tycoon:{n:'Tycoon',t:'Run three companies you own at least half of or are CEO of, each worth $250,000. Or make half of the world like one of your companies best.'},
 kingpin:{n:'Kingpin',t:'Control both sides of the city, as the Godfather or with your own product.'},
 hero:{n:'Hero',t:'Beat your archenemy for good.',h:1},
 villain:{n:'Villain',t:'Take over the city. Join an apocalypse and win it, or wreck the city yourself.',h:1},

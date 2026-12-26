@@ -49,7 +49,23 @@ const proud = c => c.t==='Service'&&c.aim==='best';
 const trusted = (c,a=0) => c.t==='Service'?cl(((c.pop?.[a]||0)-20)/45,0,1):0;
 const pull = (c,x,q,a=0) => {const t=trusted(c,a),p=x.pr<1?1-(1-x.pr)*(1-.8*t)*(proud(c)?.2:1):x.pr,s=proud(c)?Math.min(x.s,1.5):x.s-Math.max(0,x.s-1.5)*t;return s*att(p,x.q,35)*(proud(c)?cl((x.q/q)**3,.35,1.5):1)};
 const shareOf = (c,r,q,a,lock) => {const f=c.pop[a]||0,aw=f/(f+25),m=att(r,q,f,c.aim)*aw,k=kd(c),o=sum(c.riv,x=>pull(c,x,q,a))*.5*(k.comp||1)*(lock?.75:1)*[1,1.25,1.5][a]+[0,.5,.9][a];return [m/(m+o+.12),Math.sqrt(aw)]};
-const cityShare = (c,a=0) => {if((c.reach||0)<a||!c.live)return 0;if(c.t==='Service')return shareOf(c,c.price/worthOf(c),teamQ(c),a)[0]*Math.sqrt(c.pop[a]/(c.pop[a]+25));const ps=(c.prods||[]).filter(p=>!p.big&&p.on);if(c.t==='Software'){const l=c.progs.filter(p=>p.live);return l.length?cl(sum(l,p=>p.h/100)*c.pop[a]/(c.pop[a]+90)*.6,0,.95):0}return ps.length?sum(ps,p=>shareOf(c,p.price/fairOf(p),prodQ(c,p),a,p.lock)[0]*Math.sqrt(c.pop[a]/(c.pop[a]+25)))/Math.max(1,ps.length):0};
+// How much people like you compared to your rivals, whether they bought anything yet or not. This isn't the market share, see cityShare
+const likeShare = (c,a=0) => {if((c.reach||0)<a||!c.live)return 0;if(c.t==='Service')return shareOf(c,c.price/worthOf(c),teamQ(c),a)[0]*Math.sqrt(c.pop[a]/(c.pop[a]+25));const ps=(c.prods||[]).filter(p=>!p.big&&p.on);if(c.t==='Software'){const l=c.progs.filter(p=>p.live);return l.length?cl(sum(l,p=>p.h/100)*c.pop[a]/(c.pop[a]+90)*.6,0,.95):0}return ps.length?sum(ps,p=>shareOf(c,p.price/fairOf(p),prodQ(c,p),a,p.lock)[0]*Math.sqrt(c.pop[a]/(c.pop[a]+25)))/Math.max(1,ps.length):0};
+/* The market share people see: what you sold in the last 7 days, out of everything that was sold. The big contracts of a factory don't count.
+   c.slog = [[city, country, world], ...], one for each day. Sales count at the usual price: jobs at a service company, dollars at the others. */
+const AREAN = [1,5,25], SOFTN = [1,.9,1.7]; // how much bigger each market is than the city, and the same for apps
+const byPart = (n,w) => {const t=sum(w,x=>x);return w.map(x=>t>0?n*x/t:0)};
+// Splits a day of sales over the city, the country and the world. w = how much people wanted in each. The city comes first, so growing never costs you your city
+const byArea = (n,w) => {const far=w[1]+w[2]>0,home=far?Math.min(n,w[0]):n;return [home,...byPart(n-home,w.slice(1))]};
+const softArea = (c,n) => byPart(n,SOFTN.map((x,a)=>a<=(c.reach||0)?x:0));
+// What everybody together buys on a normal day
+const buysOf = (c,a) => {const k=kd(c),all=c.t==='Service'?25*k.sz*k.cap:c.t==='Software'?sum([...new Set(c.progs.filter(p=>p.live).map(p=>p.k))],i=>PROGS[i][3]*5.2):12*2800*2.9;return all*(c.t==='Software'?SOFTN:AREAN)[a]*M().mkt};
+// What the others sell. Rivals make it bigger, and without them there are still small shops
+const restSold = (c,a) => buysOf(c,a)*(kd(c).comp||1)*(.6+.25*sum(c.riv,r=>r.s));
+// Companies from before this only know what they sold yesterday, so that counts for the days before it too
+const oldSold = c => {if(!c.rep)return [];const w=[0,1,2].map(a=>buysOf(c,a)*likeShare(c,a)),d=c.t==='Software'?softArea(c,sum(c.progs.filter(p=>p.live),p=>p.last||0)):byArea(c.t==='Service'?(c.sv0??c.rep.sold??0)+sum((c.sv||[]).filter(o=>o.on),o=>(o.last||0)*o.F):sum(c.prods.filter(p=>p.on&&!p.big),p=>(p.last||0)*p.F),w);return Array(Math.min(7,c.hist.length)).fill(d)};
+const cityShare = (c,a=0) => {if((c.reach||0)<a||!c.live)return 0;const x=sum(c.slog||oldSold(c),d=>d[a]||0)/7,o=restSold(c,a);return x>0?x/(x+o):0};
+const shareW = (c,a=0) => {const n=cityShare(c,a)*100;return n<=0?'0':n<1?'less than 1':String(Math.round(n))};
 const say2 = (c,r,q,cap,want) => {const l=c.riv.filter(x=>x.pr<r*.85)[0],o=[];o.push(l&&trusted(c)>.5?`“${l.n} is cheaper, but I know these people. I’m staying.”`:l?`“${l.n} is a lot cheaper.”`:r>1.3?'“Way too expensive for what it is.”':r<.7?'“How is this so cheap? I told all my friends.”':q>1.15?'“Better than anything else in the city.”':q<.9?'“It’s not very good, honestly.”':'“Does what it says. Fair price.”');o.push(want>cap?'“Sold out again by the time I got there.”':want<cap*.5?'“Never heard of them until today.”':c.ads.length?'“Saw them in the paper and had to try it.”':'“My neighbor told me about it.”');return o};
 // Good and bad news about a service company gets around over a few days, not all at once
 const talk = (c,p) => {if(c.t==='Service')c.buzz=(c.buzz||0)+p;else c.pop[0]=cl(c.pop[0]+p,1,100)};
@@ -57,7 +73,7 @@ const effect = (c,e,who) => {
  const w=c.team?.find(x=>x.n===who),p=(c.progs||[]).find(x=>x.n===who);
  if(e.f)c.funds+=e.f;if(e.p)talk(c,e.p);if(e.m&&w)w.mood=cl(w.mood+e.m,0,100);if(e.all)c.team.forEach(x=>x.mood=cl(x.mood+e.all,0,100));
  if(e.q){c.qb=Math.min(.2,(c.qb||0)+e.q);c.qd=6}if(e.w&&w)w.pay=round5(w.pay*(c.t==='Service'?1.06:1.15));if(e.c)c.cm=(c.cm||0)+e.c;if(e.sk&&w)w.sk=Math.min(10,w.sk+1);if(e.quit&&w&&c.team.length>1)c.team=c.team.filter(x=>x!==w);
- if(e.h&&p)p.h=cl(p.h+e.h,5,100);if(e.hall)c.progs.forEach(x=>x.h=cl(x.h+e.hall,5,100));if(e.mat){c.mx=e.mat;c.mxd=5}if(e.bulk)c.bulk=e.bulk;if(e.rep)c.iv.rep=Math.max(Math.min(0,c.iv.rep),c.iv.rep+e.rep);
+ if(e.h&&p)p.h=cl(p.h+e.h,5,100);if(e.hall)c.progs.forEach(x=>x.h=cl(x.h+e.hall,5,100));if(e.mat){c.mx=e.mat;c.mxd=5}if(e.bulk)c.bulk=e.bulk;if(e.rep&&(e.rep<0||ivBusy(c.iv)))c.iv.rep=Math.max(Math.min(0,c.iv.rep),c.iv.rep+e.rep);
  if(e.v){const [ch,u,d]=e.v,x=Math.random()<ch?u:d,a=S.px[c.k];if(c.priv)c.val=Math.round(c.val*(1+x));else a[a.length-1]=Math.max(5,+(a.at(-1)*(1+x)).toFixed(0));c.mul=(c.mul||1)*(1+x*.5);c.lastv=x}
  if(e.L)c.later.push({d:S.day+ri(1,3),L:e.L,who})};
 const fill = (t,c,who) => t.replace(/\$(?!\d)/g,who||'they').replace(/#/g,who||'it').replace(/~/g,low1(kd(c).risk||'a bug'));
@@ -77,6 +93,7 @@ function coDay(c,o){
  // choices nobody made
  if(c.small.length||c.big.length){for(const q of [...c.small.map(q=>[SMALL[c.t][q.i],q.who]),...c.big.map(q=>[BIG[c.t][q.i]])])if(Math.random()<.5){const x=q[0][1].at(-1);effect(c,x[1],q[1]);if(c.t!=='Investing')c.pop[0]=Math.max(1,c.pop[0]-.25)}}
  lateNews(c,o);
+ if(['Service','Manufacturing','Software'].includes(c.t))c.slog=(c.slog||oldSold(c)).slice(-6);
  if(c.t==='Investing')investDay(c,o);else if(c.t==='Rental')rentDay(c,o);else if(c.t==='Software')softDay(c,o);else sellDay(c,o);
  if(!S.cos.includes(c))return;
  c.cm=0;if(c.qd>0&&--c.qd===0)c.qb=0;if(c.mxd>0&&--c.mxd===0)c.mx=1;
@@ -105,13 +122,13 @@ function shareWork(O,room){
 const slowBy = c => {const tr=c.team.filter(w=>w.trd===S.day-1).map(w=>w.n);return {tr,off:(c.cm||0)+trainOff(c)*tr.length<-.05?1:0,sad:c.team.filter(w=>w.mood<50).length,slow:c.team.some(w=>w.flaw==='slow'&&!w.caught)?1:0}};
 function sellDay(c,o){
  const k=kd(c),m=M(),sv=c.t==='Service',W=teamWork(c),cost=[];let rev=0,sold=0,cap=0,want=0,mat=0,bad=0,roy=0,cut=0,made=[],why=null;fade(c);
- const area=[1,5,25];
+ const area=AREAN;
  if(sv){
   const q=teamQ(c),fw=worthOf(c),r=c.price/fw,all=W*k.cap+(c.part||0);cap=Math.floor(all+1e-9);const O=[{F:1,price:c.price,m:1},...(c.sv||[]).filter(o=>o.on)],b=c.bulk?Math.round(cap*c.bulk[0]):0;
-  let lp=0,lr=0,all1=0;O.forEach((o,i)=>{o.w=0;const ro=o.price/(fw*o.F);for(let a=0;a<=c.reach;a++){const [s,w]=shareOf(c,ro,q,a),D0=25*k.sz*k.cap*m.mkt*drawOf(c)*fameMul(c)*appB(c)*area[a]*rnd(.88,1.12)*w/(1+.8*i)/Math.max(1,o.F);o.w+=D0*s;if(!i&&repsOf(c).length)all1+=25*k.sz*k.cap*m.mkt*drawOf(c)*fameMul(c)*appB(c)*area[a]*allShare(c,ro,q,a);if(ro>1)lp+=D0*(shareOf(c,1,q,a)[0]-s);if(c.riv.length)lr+=D0*(shareOf({...c,riv:[]},ro,q,a)[0]-s)}if(!i){const x=extraOf(c,o.w,all1);c.sellx=repsOf(c).length?Math.round(x):null;o.w+=x}o.w=Math.round(o.w);want+=o.w});
+  let lp=0,lr=0,all1=0;const wa=[0,0,0];O.forEach((o,i)=>{o.w=0;const ro=o.price/(fw*o.F);for(let a=0;a<=c.reach;a++){const [s,w]=shareOf(c,ro,q,a),D0=25*k.sz*k.cap*m.mkt*drawOf(c)*fameMul(c)*appB(c)*area[a]*rnd(.88,1.12)*w/(1+.8*i)/Math.max(1,o.F);o.w+=D0*s;wa[a]+=D0*s*o.F;if(!i&&repsOf(c).length)all1+=25*k.sz*k.cap*m.mkt*drawOf(c)*fameMul(c)*appB(c)*area[a]*allShare(c,ro,q,a);if(ro>1)lp+=D0*(shareOf(c,1,q,a)[0]-s);if(c.riv.length)lr+=D0*(shareOf({...c,riv:[]},ro,q,a)[0]-s)}if(!i){const x=extraOf(c,o.w,all1);c.sellx=repsOf(c).length?Math.round(x):null;o.w+=x}o.w=Math.round(o.w);want+=o.w});
   const n=shareWork(O,all-b);let done=0,work=0;O.forEach((o,i)=>{done+=n[i];work+=n[i]*o.F;rev+=n[i]*o.price;if(o.m)c.sv0=n[i];else o.last=n[i];delete o.w});
   // Work that was too little for one more sale counts toward tomorrow, as long as somebody is waiting
-  const short=done<want;c.part=short?cl(all-b-work,0,2.2):0;want+=b;
+  const short=done<want;c.part=short?cl(all-b-work,0,2.2):0;want+=b;c.slog.push(byArea(work+b,wa));
   rev+=b*c.price*(c.bulk?.[1]||0);sold=done+b;c.bulk=null;if(c.k==='hero')rev*=heroPrem();why={...slowBy(c),b,big:work>done?1:0};cap=short?sold:Math.max(sold,cap);mat=(work+b)*k.mat*(c.mx||1);
   c.booked=sold>0&&sold>=cap*.9?1:0;smDay(c,sold,rev,mat,{time:Math.max(0,want-b-done),price:Math.round(lp),riv:Math.round(lr),who:[...c.riv].sort((x,y)=>pull(c,y,q)-pull(c,x,q))[0]?.n},cost);crewDay(c,c.booked,cost);cheapTeam(c);c.rs=say2(c,r,q,cap,want);
  }else{
@@ -121,10 +138,10 @@ function sellDay(c,o){
    const n=Math.min(x.left,left*.75*F1/p.F+(x.part||0)),w=Math.floor(n),f=canMake(c,p,w);if(f<w)c.short+=w-f;x.part=f<w?0:n-w;left-=f*p.F/F1;x.left-=f;if(x.by)got(p,f*x.price*(1-x.up/100)*warF(x.b));rev+=f*x.price*(1-x.up/100)*warF(x.b);sold+=f;mat+=useMat(c,f*mfOf(c,p));roy+=f*(p.roy||0);p.last=f+b;
    if(x.left<=0){c.cons.splice(c.cons.indexOf(x),1);c.pop[0]=Math.min(100,c.pop[0]+4);c.trust=(c.trust||0)+1;addEg(p,6);wkDone(c,x);mail(x.b,'business','Everything arrived',`All ${x.n} came on time. We’ll remember that.`,[['Open the company','co|'+c.id]])}
    else if(S.day>=x.due){const pen=Math.round(x.left*x.price*(.25+x.up/100));c.cons.splice(c.cons.indexOf(x),1);c.pop[0]*=.85;c.funds-=pen;c.trust=(c.trust||0)-2;addEg(p,-20);mail(x.b,'business','You missed the deadline',`${x.left} of ${x.n} never came. The contract is over and you owe ${usd(pen)}, including what we paid up front.`,[['Open the company','co|'+c.id]])}}
-  const civ=c.prods.filter(p=>p.on&&!p.big);const ds=civ.map((p,i)=>{let w=0,z=0;const q=prodQ(c,p)*(p.fresh>0?1.12:1),r=p.price/fairOf(p);for(let a=0;a<=c.reach;a++){const [s,aw]=shareOf(c,r,q,a,p.lock);const d=12*F1/p.F*m.mkt*fameMul(c)*wkDem(c,p)*nameM(p)*(c.k==='weapons'?S.stark==='after'?1.35:.95:1)*area[a]/(1+.5*i);w+=d*rnd(.8,1.2)*aw*s;if(repsOf(c).length)z+=d*.89*allShare(c,r,q,a,p.lock)}if(p.fresh>0)p.fresh--;return [p,w,q,r,z]});factReps(c,ds);
+  const civ=c.prods.filter(p=>p.on&&!p.big),day=[0,0,0];const ds=civ.map((p,i)=>{let w=0,z=0;const wa=[0,0,0];const q=prodQ(c,p)*(p.fresh>0?1.12:1),r=p.price/fairOf(p);for(let a=0;a<=c.reach;a++){const [s,aw]=shareOf(c,r,q,a,p.lock);const d=12*F1/p.F*m.mkt*fameMul(c)*wkDem(c,p)*nameM(p)*(c.k==='weapons'?S.stark==='after'?1.35:.95:1)*area[a]/(1+.5*i);wa[a]=d*aw*s*p.F;w+=d*rnd(.8,1.2)*aw*s;if(repsOf(c).length)z+=d*.89*allShare(c,r,q,a,p.lock)}if(p.fresh>0)p.fresh--;return [p,w,q,r,z,0,wa]});factReps(c,ds);
   const need=sum(ds,d=>d[1]*d[0].F/F1),fr=need>0?Math.min(1,left/need):0;cap=0;
-  for(const [p,w,q,r] of ds){const n=w*fr+(p.part||0),g=Math.floor(n),f=canMake(c,p,g);if(f<g)c.short+=g-f;p.part=f<g?0:n-g;p.last=f;sold+=f;want+=w;cap+=need?w*left/need:left*F1/p.F;rev+=f*p.price;cut+=f*p.price*.08;mat+=useMat(c,f*mfOf(c,p));roy+=f*(p.roy||0);made.push([p,q,r])}
-  bad=spoil(c);if(c.short)o.push([`${esc(c.n)} ran out of ${low1(matN(c))}. ${pl(c.short,'customer')} left with nothing.`]);
+  for(const [p,w,q,r,,,wa] of ds){const n=w*fr+(p.part||0),g=Math.floor(n),f=canMake(c,p,g);if(f<g)c.short+=g-f;p.part=f<g?0:n-g;p.last=f;sold+=f;byArea(f*p.F,wa).forEach((x,a)=>day[a]+=x);want+=w;cap+=need?w*left/need:left*F1/p.F;rev+=f*p.price;cut+=f*p.price*.08;mat+=useMat(c,f*mfOf(c,p));roy+=f*(p.roy||0);made.push([p,q,r])}
+  c.slog.push(day);bad=spoil(c);if(c.short)o.push([`${esc(c.n)} ran out of ${low1(matN(c))}. ${pl(c.short,'customer')} left with nothing.`]);
   want=Math.round(want);cap=Math.round(cap);if(made[0])c.rs=say2(c,made[0][2],made[0][1],cap,want);else c.rs=c.cons.length?['“They’re busy with a big order.”']:['“What do they even make?”'];
   for(const p of c.prods){if(p.pat>0&&--p.pat===0){p.pat=-1;mail('Patent office','business','Patent approved',p.n+' is yours. If somebody copies it, you can take them to court.')}
    if(p.own&&p.on&&!p.copied&&lvls(p)>0&&Math.random()<(p.pat===-1?.015:.09))copyIt(c,p)}
@@ -147,7 +164,7 @@ const rivCame = (c,m) => small(c).length<Math.min(RIVTOP,m.max+1)&&rested(c)&&Ma
 // With too many companies in town, the weakest one closes sooner or later
 const rivLeft = c => {const l=small(c).filter(x=>!x.city).sort((a,b)=>a.s-b.s);if(small(c).length>RIVOK&&l.length&&Math.random()<.08){const x=l[0];c.riv.splice(c.riv.indexOf(x),1);headline(x.n+' closes its doors','There wasn’t enough work for everybody.');mail('Daily Bugle','news',x.n+' has closed',`Too many companies wanted the same customers. ${c.n} is still here.`)}};
 function rivalsDay(c,o){
- const m=M(),sv=c.t==='Service',sh=cityShare(c),k=kd(c),low=sv?rivMin(k):0,r0=sv?c.price/k.fair:(p=>p?p.price/fairOf(p):1)(c.prods.find(p=>p.on&&!p.big));
+ const m=M(),sv=c.t==='Service',sh=likeShare(c),k=kd(c),low=sv?rivMin(k):0,r0=sv?c.price/k.fair:(p=>p?p.price/fairOf(p):1)(c.prods.find(p=>p.on&&!p.big));
  for(const x of [...c.riv]){
   if(x.pr<low)x.pr=low;
   if(x.war){x.st-=r0<x.pr*.96?2:r0<=x.pr*1.03?1:x.who==='cut'?.4:0;x.d=(x.d||0)+1;
@@ -165,6 +182,7 @@ function softDay(c,o){
  const fix=c.fix??30;let fw=W*fix/100;W-=fw;if(live.length)for(const p of live)p.h=cl(p.h-rnd(3,7)*(m.start>1?1.15:1)+fw/live.length*2.2/(1+p.k*.7),5,100);else W+=fw;
  const b=appJob(c);if(b){const t=b.nb||b;t.did+=W;if(t.did>=t.need){if(b.nb)appBuilt(c,b);else{b.done=1;mail(c.n,'business',b.n+' is finished','Roll to see how people like it.',[['Launch it','co|'+c.id+'|make']])}}}
  for(const p of live){p.last=appRev(c,p,m);rev+=p.last}
+ c.slog.push(softArea(c,rev));
  c.rs=live.length?[live.some(p=>p.h<45)?'“It crashes every time I open it.”':'“I use it every day.”',c.pop[0]<12?'“Never heard of it.”':'“Everybody at the bar is talking about it.”']:['“Is it out yet?”'];
  for(const x of swCli(c))rev+=x.swf||0;appAds(c);
  report(c,rev,cost,live.length,3,0);rivalsSoft(c,o)}
