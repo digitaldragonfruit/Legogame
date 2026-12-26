@@ -16,7 +16,7 @@ SH.loan = i => {const l=S.loans[+i];if(!l)return '';return `<h2>${l.t} loan</h2>
 A.loanpay = (i,w) => {const l=S.loans[+i];if(!l)return A.close();const n=w==='due'?l.due:l.left;if(!n||S.bank<n)return;tx(l.t+' loan payment',-n);l.left-=n;l.due=0;if(l.late){l.late=0;l.used=1}S.loans=S.loans.filter(l=>l.left>1);sheet('say',l.left>1?'You’re caught up':'It’s paid off',l.left>1?'The bank won’t be this patient a second time.':'You don’t owe anything on that loan anymore.')};
 
 /* the bank helps itself: cash first, then vehicles, then buildings, until there's enough */
-function sellOff(goal,o){const c=Math.min(cash(),Math.max(0,Math.ceil(goal-S.bank)));if(c>0){spendCash(c);tx('Cash the bank took',c);o.push([`The bank took ${usd(c)} of your cash. Put it back in the tray.`])}
+function sellOff(goal,o){const c=Math.min(cash(),Math.max(0,up50(goal-S.bank)));if(c>0){spendCash(c);tx('Cash the bank took',c);o.push([`The bank took ${usd(c)} of your cash. Put it back in the tray.`])}
  for(const v of S.veh.filter(v=>!v.hired).sort((a,b)=>VEH[a.i][1]-VEH[b.i][1])){if(S.bank>=goal)return;const g=carG(v);S.veh=S.veh.filter(x=>x!==v);if(S.drive===v.id)S.drive=0;tx('The bank sold your '+low1(VEH[v.i][0]),g);o.push(['The bank sold your '+low1(VEH[v.i][0]),g])}
  for(const p of [...S.props].sort((a,b)=>MKT[a.i][1]-MKT[b.i][1])){if(S.bank>=goal)return;const g=MKT[p.i][1]*.7;S.props=S.props.filter(x=>x!==p);tx('The bank sold '+MKT[p.i][0],g);o.push(['The bank sold '+MKT[p.i][0],g])}}
 function loanFail(l,o){const c=l.co&&S.cos.find(c=>c.id===l.co);S.bad=1;S.badD=S.day+10;

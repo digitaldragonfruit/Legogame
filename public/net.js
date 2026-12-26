@@ -29,7 +29,7 @@ Object.assign(NET,{
  doom(){if(NET.on&&!NET.applying){S.apoc.wid=0;tellDoom()}},
  doomOver(won){const a=S.apoc;if(NET.on&&!NET.applying&&a?.wid)NET.call('doomOver',{doom:a.wid,won:won?1:0,side:a.side}).catch(()=>{})},
  won(){if(NET.on)NET.call('won',{who:NET.me}).catch(()=>{})},
- sleepBill(o){const c=S.slp??150,at=S.sleep;if(!at||!c)return;if(S.bank>=c&&!S.frozen){tx(at,-c);o.push(['Room at the '+at,-c])}else if(cash()>=c){spendCash(c);o.push([`The ${at} took ${usd(c)} of your cash. Put it back in the tray.`])}else{S.sleep='';o.push(['You couldn’t pay for your room at the '+at+'. You need a new place to sleep.'])}}});
+ sleepBill(o){const c=S.slp??150,at=S.sleep;if(!at||!c)return;if(S.bank>=c&&!S.frozen){tx(at,-c);o.push(['Room at the '+at,-c])}else if(cash()>=c){o.push([`The ${at} ${tookCash(c)}`]);spendCash(c)}else{S.sleep='';o.push(['You couldn’t pay for your room at the '+at+'. You need a new place to sleep.'])}}});
 /* Time you spent that the server hasn't heard about yet. This phone's clock moves right away, and it stays moved when there's no internet. */
 const owedNow = () => (S.owe||[]).filter(o=>o.at===at());
 const skipOwed = (l=owedNow()) => {if(NET.many())return;const g=NET.game,n=sum(l,o=>o.n)*1000,now=Date.now()+NET.skew,less=t=>Math.max(Math.min(t,20000),t-n);if(!n)return;if(g.run)g.end=now+less(g.end-now);else g.left=less(g.left)};
@@ -278,7 +278,7 @@ async function enterGame(save){const g=NET.game;if(g.stage==='lobby'){NET.page='
  const b=keep.get('backup');if(b&&b.id===NET.me&&b.code===g.code&&(!save||b.t>save.t))save=b;
  if(!save?.S?.cos)return startLife();
  if((save.S.round||0)!==(g.round||0))return dayOne(save.S);
- S=link(Object.assign(fresh(),save.S));U={...save.U,sheet:save.U?.sheet?.[0]==='pay'?null:save.U?.sheet};D=save.D||{};ban=null;if(!has('property'))S.apps.push('property');if(!has('food'))S.apps.push('food');NET.saved='';dirty=1;NET.page=null;NET.on=1;lastPush=0;desk();dvFix();skipOwed();step();draw()}
+ S=link(Object.assign(fresh(),save.S));U={...save.U,sheet:save.U?.sheet?.[0]==='pay'?null:save.U?.sheet};D=save.D||{};ban=null;if(!has('property'))S.apps.push('property');if(!has('food'))S.apps.push('food');NET.saved='';dirty=1;NET.page=null;NET.on=1;lastPush=0;desk();dvFix();tidyCash();washFix();skipOwed();step();draw()}
 // A new life in the same game: what was still on its way goes out, and things people offered the old you go back to them
 let oldLife=null;
 const newLife = () => {oldLife={S,k:NET.me+NET.game.code};startLife()};

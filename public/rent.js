@@ -47,7 +47,7 @@ function leaseMorning(o){
  for(const l of [...leases()]){const n=plN(l.i),c=l.co&&S.cos.find(c=>c.id===l.co);
   if(l.k==='stand'||l.k==='spot')standDay(l,o);
   if(--l.left<=0){if(!l.auto){endLease(l);o.push(['Your contract at '+n+' is over.']);mail(llOf(l.i).n,'property','Your contract is over',`Thanks for renting ${n}.${llK(l.i)>=55?' You’re welcome back any time.':''}`,[['Rent it again','rplace|'+l.i]]);continue}l.left=l.d;llUp(l.i,3)}
-  let ok=0;if(l.pre>0){l.pre--;continue}if(c){if(c.funds>=l.p){c.funds-=l.p;ok=1}}else if(S.bank>=l.p&&!S.frozen){tx('Rent, '+n,-l.p);o.push(['Rent, '+n,-l.p]);ok=1}else if(cash()>=l.p){spendCash(l.p);o.push([`${n} took ${usd(l.p)} of your cash for rent. Put it back in the tray.`]);ok=1}
+  let ok=0;if(l.pre>0){l.pre--;continue}if(c){if(c.funds>=l.p){c.funds-=l.p;ok=1}}else if(S.bank>=l.p&&!S.frozen){tx('Rent, '+n,-l.p);o.push(['Rent, '+n,-l.p]);ok=1}else if(cash()>=l.p){o.push([`Rent: ${n} ${tookCash(l.p)}`]);spendCash(l.p);ok=1}
   if(ok){l.miss=0;llUp(l.i,.7);continue}
   l.miss=(l.miss||0)+1;llUp(l.i,-15);if(l.miss<2){o.push([`You couldn’t pay rent at ${n}. One more day and you’re out.`]);mail(llOf(l.i).n,'property','Where’s my rent?',`You owe me ${usd(l.p)} for ${n}. Have it by tomorrow or I’m changing the locks.`);continue}
   endLease(l);const owe=Math.min(l.p*6,l.p*2+l.p*l.left*.25);o.push(['You were thrown out of '+n+'.']);if(owe>=500){civil('Unpaid rent',llOf(l.i).n,owe,[['The contract you signed',3],['Missed payments',1]]);}}
