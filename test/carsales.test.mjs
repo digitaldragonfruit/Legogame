@@ -5,7 +5,7 @@ import vm from 'node:vm';
 
 const src = await readFile(new URL('../public/biz.js', import.meta.url), 'utf8');
 const pick = (re) => src.match(re)[0];
-const at = vm.runInNewContext(`const sum=(a,f)=>a.reduce((t,x)=>t+f(x),0),cl=(v,a,b)=>Math.max(a,Math.min(b,v)),wF=w=>w.flaw==='slow'?.75:1,botWork=()=>0,helpW=()=>0,trainOff=()=>.8,S={day:5};
+const at = vm.runInNewContext(`const sum=(a,f)=>a.reduce((t,x)=>t+f(x),0),cl=(v,a,b)=>Math.max(a,Math.min(b,v)),wF=w=>w.flaw==='slow'?.75:1,botWork=()=>0,helpW=()=>0,trainOff=()=>.8,doers=c=>c.team,paceOf=()=>1,fineOf=()=>0,S={day:5};
 ${pick(/^const workOf = .*$/m)}\n${pick(/^const seenOf = .*$/m)}\n${pick(/^const teamWork = .*$/m)}\n${pick(/^function shareWork[\s\S]*?return n\}$/m)}\n${pick(/^const slowBy = .*$/m)}
 ;({ workOf, seenOf, teamWork, shareWork, slowBy })`, {});
 const share = (O, room) => [...at.shareWork(O, room)];
