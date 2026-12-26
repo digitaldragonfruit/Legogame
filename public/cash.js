@@ -9,6 +9,10 @@ const cash = () => Math.floor(S.cashOut+S.hot+S.dirty);
 const change = n => Math.max(0,Math.min(up50(n),cash())-n);
 const spendCash = n => {const c=change(n);n+=c;if(c)tx('Change',c);let d=Math.min(S.dirty,n);S.dirty-=d;n-=d;d=Math.min(S.hot,n);S.hot-=d;n-=d;if(!S.hot)S.hotDays=0;S.cashOut=Math.max(0,S.cashOut-n)};
 const tookCash = n => {const c=change(n);return `took ${usd(n+c)} of your cash${c?` and put ${usd(c)} of change in your bank`:''}. Put ${usd(n+c)} back in the tray.`};
+// The bank knows what you took out, so only cash it has no record of (un) can get a deposit flagged
+const flagP = un => un>0?cl((S.recent-3000)/22000,0,1)*M().flag:0;
+// Before this, your own money could freeze your account too. That opens again when the game loads
+const ownFreeze = () => {if(!S.frozen||S.frozen.un>0)return;S.frozen=null;for(const m of S.inbox)if(m.a?.some(a=>String(a[1]).startsWith('ans|')))m.a=null;mail('New Bricktrons Bank','bank','Your account is open again','You took that cash out yourself and our records show it. Sorry for the trouble.')};
 // Games from before this could have piles like $1,234
 const tidyCash = () => {for(const k of ['cashOut','hot','dirty'])S[k]=r50(S[k]||0);if(!S.hot)S.hotDays=0};
 // Stolen money that cools off stays in the pile. The bank can still ask about it. It doesn't cool while you're in jail
