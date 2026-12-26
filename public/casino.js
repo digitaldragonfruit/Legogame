@@ -107,6 +107,7 @@ SH.cashelp = () => `<h2>How it works</h2><p>Buy chips with cash. You can’t pay
  <h3 class="sh3">What beats what</h3><ol class="hands">${HANDN.slice().reverse().map(n=>`<li>${n}</li>`).join('')}</ol>${btn('Back','sheet|casino','yl')}`;
 LIVE.cch = () => {const n=Math.floor((+D.cch||0)/100)*100;return n?pieces(n):'Chips come in hundreds.'};
 SH.chips = () => {D.cch??=500;return `<h2>Buy chips</h2><p>By my count you have <b>${usd(cash())}</b> in cash.</p><label for="cch">How much?</label>${num('cch',100,'cch','Chips to buy')}${live('cch')}${btn('Buy them','chipbuy','yl')}${btn('Count my pile','cashfix|chips','w')}${sm('If you win, the bank may ask where the money came from.')}`};
+A.chips = () => sheet('chips');
 A.chipbuy = () => {const n=Math.floor((+D.cch||0)/100)*100;if(playing(cas())||S.apoc)return sheet('casino');if(n<100)return sheet('say','That’s too little','Chips come in hundreds.','Try again','chips');if(n>cash())return sheet('say','You don’t have that much cash',`By my count you have ${usd(cash())} in your hand. You can take out more at the bank.`,'Try again','chips');chipsIn(n);sheet('chipsin',n)};
 SH.chipsin = n => `<h2>Put ${usd(n)} in the bank tray</h2>${pieces(n)}<p>They push a pile of chips across the counter. I’ll count those for you.</p>${btn('Play','sheet|casino','yl')}`;
 A.chipout = () => {const c=cas();if(playing(c)||!c.ch||S.apoc)return sheet('casino');sheet('cashout',chipsOut())};
