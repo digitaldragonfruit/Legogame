@@ -30,7 +30,9 @@ A.tryco = k => {const c=S.cos.find(c=>c.k===k);U.sheet=null;if(c)A.co(c.id,'team
 A.tryskip = n => {const id=S.co?.id,tab=U.tab;tryDays(+n);if(S.cos.some(c=>c.id===id))A.co(id,tab||'team');U.sheet=null;sheet('trydid',+n)};
 SH.trydid = n => `<h2>Day ${S.day}</h2>${S.cos.map(c=>{const h=(c.hist||[]).slice(-n);return kv(esc(c.n)+(n>1?', a day':''),sg(Math.round(sum(h,x=>x)/Math.max(1,h.length))))}).join('')||'<p>Both companies are gone. Start over from Test city.</p>'}${btn('OK','close','yl')}`;
 A.trynew = m => {if(MODES[m])tryNew(m)};
+// On a computer, the old sample buttons next to the phone don't belong here
+document.getElementById('desk').style.display='none';
 // The top button says what this is
-{const d0=draw;draw=()=>{d0();const b=document.querySelector('.isl');if(b)b.textContent='Test city'}}
+{const d0=draw;draw=()=>{d0();const b=document.querySelector('.isl');if(b){b.textContent='Test city';b.style.display='block'}}}
 if(!tryLoad())tryNew('normal');
 draw();setInterval(tryKeep2,2000);addEventListener('pagehide',tryKeep2);
