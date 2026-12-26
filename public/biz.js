@@ -1,6 +1,7 @@
 'use strict';
 /* How companies work. Nobody ever sees the hidden numbers, only what sold, what people say and the market share. */
 const PLACE = ['City','Country','World'], ADW = {nat:['National TV ad',8000,3,1],wor:['World campaign',60000,3,2]}, ALLADS = {...ADS,...ADW};
+const PAYUP = .03, COMEUP = .1; // how much more people pay, and how many more come, for each step of the team’s skill, see skUp. up on a service replaces the first one
 const kd = c => c.t==='Service'?SERV[c.k]:c.t==='Manufacturing'?FIELDS[c.k]:{};
 const kName = c => c.t==='Corp'?c.kind:c.t==='Manufacturing'?(c.k==='other'?c.desc:kd(c).n):c.t==='Service'?kd(c).n:{Software:'Software',Investing:'Investment firm',Rental:'Rental company'}[c.t];
 const skServ = k => {const v=SERV[k];if(v.team)return (S.team?.m.length||0)>0;if(v.any)return Object.values(S.skills).some(x=>x>=v.any);if(v.or)return Object.entries(v.or).some(([s,n])=>S.skills[s]>=n);return Object.entries(v.sk||{}).every(([s,n])=>S.skills[s]>=n)};
@@ -20,10 +21,13 @@ const teamWork = (c,of=workOf) => (c.k==='hero'?Math.min(sum(c.team,of)*1.6,hero
 const mates = c => c.grp?S.cos.filter(x=>x!==c&&x.grp===c.grp):[], partner = c => {const m=mates(c);return m.find(x=>x.t==='Software')||m[0]};
 const joinQ = c => {const n=mates(c).length;return n?Math.min(.11,.05+.02*n):0};
 const teamQ = c => .82+.045*avgSk(c)+(c.qb||0)+joinQ(c)+(c.t==='Service'&&skServ(c.k)?.03:0)+(c.arc?.07:0)+(c.k==='hero'?heroQ():0);
+// A trained team at a service company: people pay more for it, and more of them come. It takes a while: it starts at skill 5, and level 10 counts as 6
+const skUp = c => c.t==='Service'&&c.k!=='hero'?Math.max(0,avgSk(c)-5)*1.2:0;
+const worthOf = c => kd(c).fair*(1+(kd(c).up||PAYUP)*skUp(c)), drawOf = c => 1+COMEUP*skUp(c);
 const lvls = p => sum(Object.values(p.lv||{}),x=>x);
 const fairOf = p => p.F*(1+.06*lvls(p));
 const prodQ = (c,p) => teamQ(c)+(p.own?-.1+sum(Object.entries(p.lv),([b,n])=>n*(c.want?.includes(b)?.13:.065))+(p.base||0):0)-(p.copied?.12:0);
-const wage = c => sum(c.team,w=>w.pay)*(c.t==='Service'?1+(c.up||0)*.6:1)+(c.mgr?600:0)+(c.hm?HMPAY:0)+(c.prods||[]).filter(p=>p.pm).length*450;
+const wage = c => sum(c.team,w=>w.pay)*(c.t==='Service'?1+(c.up||0)*.6:1)+(c.mgr?600:0)+(c.hm?HMPAY:0)+(c.sm?SMPAY:0)+(c.prods||[]).filter(p=>p.pm).length*450;
 const avgProfit = c => c.hist.length?sum(c.hist.slice(-7),x=>x)/Math.min(7,c.hist.length):0;
 // What a week usually makes. A company's first good day doesn't count as a whole week
 const steady = c => c.hist.length?sum(c.hist.slice(-7),x=>x)/cl(c.hist.length,5,7):0;
@@ -43,24 +47,26 @@ const att = (r,q,f,aim) => (pf(r)**2.3*q**.7*(aim==='cheap'?1.3:.95)+pf(r)**1.1*
 const proud = c => c.t==='Service'&&c.aim==='best';
 const pull = (c,x,q) => proud(c)?Math.min(x.s,1.5)*att(x.pr<1?1-(1-x.pr)*.2:x.pr,x.q,35)*cl((x.q/q)**3,.35,1.5):x.s*att(x.pr,x.q,35);
 const shareOf = (c,r,q,a,lock) => {const f=c.pop[a]||0,aw=f/(f+25),m=att(r,q,f,c.aim)*aw,k=kd(c),o=sum(c.riv,x=>pull(c,x,q))*.5*(k.comp||1)*(lock?.75:1)*[1,1.25,1.5][a]+[0,.5,.9][a];return [m/(m+o+.12),Math.sqrt(aw)]};
-const cityShare = (c,a=0) => {if((c.reach||0)<a||!c.live)return 0;if(c.t==='Service')return shareOf(c,c.price/kd(c).fair,teamQ(c),a)[0]*Math.sqrt(c.pop[a]/(c.pop[a]+25));const ps=(c.prods||[]).filter(p=>!p.big&&p.on);if(c.t==='Software'){const l=c.progs.filter(p=>p.live);return l.length?cl(sum(l,p=>p.h/100)*c.pop[a]/(c.pop[a]+90)*.6,0,.95):0}return ps.length?sum(ps,p=>shareOf(c,p.price/fairOf(p),prodQ(c,p),a,p.lock)[0]*Math.sqrt(c.pop[a]/(c.pop[a]+25)))/Math.max(1,ps.length):0};
+const cityShare = (c,a=0) => {if((c.reach||0)<a||!c.live)return 0;if(c.t==='Service')return shareOf(c,c.price/worthOf(c),teamQ(c),a)[0]*Math.sqrt(c.pop[a]/(c.pop[a]+25));const ps=(c.prods||[]).filter(p=>!p.big&&p.on);if(c.t==='Software'){const l=c.progs.filter(p=>p.live);return l.length?cl(sum(l,p=>p.h/100)*c.pop[a]/(c.pop[a]+90)*.6,0,.95):0}return ps.length?sum(ps,p=>shareOf(c,p.price/fairOf(p),prodQ(c,p),a,p.lock)[0]*Math.sqrt(c.pop[a]/(c.pop[a]+25)))/Math.max(1,ps.length):0};
 const say2 = (c,r,q,cap,want) => {const l=c.riv.filter(x=>x.pr<r*.85)[0],o=[];o.push(l?`“${l.n} is a lot cheaper.”`:r>1.3?'“Way too expensive for what it is.”':r<.7?'“How is this so cheap? I told all my friends.”':q>1.15?'“Better than anything else in the city.”':q<.9?'“It’s not very good, honestly.”':'“Does what it says. Fair price.”');o.push(want>cap?'“Sold out again by the time I got there.”':want<cap*.5?'“Never heard of them until today.”':c.ads.length?'“Saw them in the paper and had to try it.”':'“My neighbor told me about it.”');return o};
 // Good and bad news about a service company gets around over a few days, not all at once
 const talk = (c,p) => {if(c.t==='Service')c.buzz=(c.buzz||0)+p;else c.pop[0]=cl(c.pop[0]+p,1,100)};
 const effect = (c,e,who) => {
  const w=c.team?.find(x=>x.n===who),p=(c.progs||[]).find(x=>x.n===who);
  if(e.f)c.funds+=e.f;if(e.p)talk(c,e.p);if(e.m&&w)w.mood=cl(w.mood+e.m,0,100);if(e.all)c.team.forEach(x=>x.mood=cl(x.mood+e.all,0,100));
- if(e.q){c.qb=Math.min(.2,(c.qb||0)+e.q);c.qd=6}if(e.w&&w)w.pay=round5(w.pay*1.15);if(e.c)c.cm=(c.cm||0)+e.c;if(e.sk&&w)w.sk=Math.min(10,w.sk+1);if(e.quit&&w&&c.team.length>1)c.team=c.team.filter(x=>x!==w);
+ if(e.q){c.qb=Math.min(.2,(c.qb||0)+e.q);c.qd=6}if(e.w&&w)w.pay=round5(w.pay*(c.t==='Service'?1.06:1.15));if(e.c)c.cm=(c.cm||0)+e.c;if(e.sk&&w)w.sk=Math.min(10,w.sk+1);if(e.quit&&w&&c.team.length>1)c.team=c.team.filter(x=>x!==w);
  if(e.h&&p)p.h=cl(p.h+e.h,5,100);if(e.hall)c.progs.forEach(x=>x.h=cl(x.h+e.hall,5,100));if(e.mat){c.mx=e.mat;c.mxd=5}if(e.bulk)c.bulk=e.bulk;if(e.rep)c.iv.rep=Math.max(0,c.iv.rep+e.rep);
  if(e.v){const [ch,u,d]=e.v,x=Math.random()<ch?u:d,a=S.px[c.k];if(c.priv)c.val=Math.round(c.val*(1+x));else a[a.length-1]=Math.max(5,+(a.at(-1)*(1+x)).toFixed(0));c.mul=(c.mul||1)*(1+x*.5);c.lastv=x}
  if(e.L)c.later.push({d:S.day+ri(1,3),L:e.L,who})};
 const fill = (t,c,who) => t.replace(/\$(?!\d)/g,who||'they').replace(/#/g,who||'it').replace(/~/g,low1(kd(c).risk||'a bug'));
+// At a service company, a rival tries to hire one of your people at most every 7 days, and the same person at most every 30
+const POACH = 3, poached = (c,n) => c.t==='Service'&&((c.pch??-99)>S.day-7||(c.team.find(w=>w.n===n)?.pch??-99)>S.day-30);
 function newChoices(c){
  c.big=[];c.small=[];if(!c.live||c.out||c.ceo)return;const kind=c.t;
  const fits=q=>q[2]?q[2]===c.k:!(c.k==='jewels'&&q[1].some(o=>o[1].mat)),bl=(BIG[kind]||[]).filter(fits),sm=(SMALL[kind]||[]).map((q,i)=>i).filter(i=>fits(SMALL[kind][i]));for(let i=0,n=Math.random()<.35?2:1;i<n&&bl.length;i++){const [q]=bl.splice(ri(0,bl.length-1),1);c.big.push({i:BIG[kind].indexOf(q)})}
  if(c.mgr||!SMALL[kind])return;
  const who=kind==='Service'?c.team.map(w=>w.n):kind==='Software'?c.progs.filter(p=>p.live).map(p=>p.n):c.prods.filter(p=>p.on&&!p.pm).map(p=>p.n),used=[];
- for(const n of who.slice(0,8)){let i;do i=any(sm);while(used.includes(i)&&used.length<sm.length);used.push(i);c.small.push({i,who:n})}}
+ for(const n of who.slice(0,8)){const ok=sm.filter(i=>!(i===POACH&&poached(c,n))),fresh=ok.filter(i=>!used.includes(i)),i=any(fresh.length?fresh:ok);if(kind==='Service'&&i===POACH){c.pch=S.day;const w=c.team.find(w=>w.n===n);if(w)w.pch=S.day}used.push(i);c.small.push({i,who:n})}}
 const lateNews = (c,o) => {const now=c.later.filter(x=>x.d<=S.day);c.later=c.later.filter(x=>x.d>S.day);for(const x of now)if(Math.random()<x.L[0]&&!(c.ceo&&((x.L[3].f||0)<0||(x.L[3].p||0)<0))){effect(c,x.L[3],x.who);mail(c.n,'business',fill(x.L[1],c,x.who),fill(x.L[2],c,x.who)+(x.L[3].f?`\n\n${x.L[3].f<0?'It cost':'You made'} ${usd(Math.abs(x.L[3].f))}.`:''),[['Open the company','co|'+c.id]])}};
 function endCo(c,why){gone(c);headline(c.n+' goes out of business','The bank took what was left.');mail('New Bricktrons Bank','bank',c.n+' is closed',why)}
 /* one company, one day */
@@ -94,17 +100,18 @@ function shareWork(O,room){
  while(did){did=0;for(const i of by)if(n[i]<O[i].w&&O[i].F<=left+1e-9){n[i]++;left-=O[i].F;did=1}}
  return n}
 // Everything that kept the team from doing a normal day of work, for the company page. It runs in the morning, when S.day is already the next day
-const slowBy = c => {const tr=c.team.filter(w=>w.trd===S.day-1).map(w=>w.n);return {tr,off:(c.cm||0)+.8*tr.length<-.05?1:0,sad:c.team.filter(w=>w.mood<50).length,slow:c.team.some(w=>w.flaw==='slow'&&!w.caught)?1:0}};
+const slowBy = c => {const tr=c.team.filter(w=>w.trd===S.day-1).map(w=>w.n);return {tr,off:(c.cm||0)+trainOff(c)*tr.length<-.05?1:0,sad:c.team.filter(w=>w.mood<50).length,slow:c.team.some(w=>w.flaw==='slow'&&!w.caught)?1:0}};
 function sellDay(c,o){
  const k=kd(c),m=M(),sv=c.t==='Service',W=teamWork(c),cost=[];let rev=0,sold=0,cap=0,want=0,mat=0,bad=0,roy=0,cut=0,made=[],why=null;fade(c);
  const area=[1,5,25];
  if(sv){
-  const q=teamQ(c),r=c.price/k.fair,all=W*k.cap+(c.part||0);cap=Math.floor(all+1e-9);const O=[{F:1,price:c.price,m:1},...(c.sv||[]).filter(o=>o.on)],b=c.bulk?Math.round(cap*c.bulk[0]):0;
-  O.forEach((o,i)=>{o.w=0;const ro=o.price/(k.fair*o.F);for(let a=0;a<=c.reach;a++){const [s,w]=shareOf(c,ro,q,a);o.w+=25*k.sz*k.cap*m.mkt*fameMul(c)*appB(c)*area[a]*rnd(.88,1.12)*w*s/(1+.8*i)/Math.max(1,o.F)}o.w=Math.round(o.w);want+=o.w});
+  const q=teamQ(c),fw=worthOf(c),r=c.price/fw,all=W*k.cap+(c.part||0);cap=Math.floor(all+1e-9);const O=[{F:1,price:c.price,m:1},...(c.sv||[]).filter(o=>o.on)],b=c.bulk?Math.round(cap*c.bulk[0]):0;
+  let lp=0,lr=0;O.forEach((o,i)=>{o.w=0;const ro=o.price/(fw*o.F);for(let a=0;a<=c.reach;a++){const [s,w]=shareOf(c,ro,q,a),D0=25*k.sz*k.cap*m.mkt*drawOf(c)*fameMul(c)*appB(c)*area[a]*rnd(.88,1.12)*w/(1+.8*i)/Math.max(1,o.F);o.w+=D0*s;if(ro>1)lp+=D0*(shareOf(c,1,q,a)[0]-s);if(c.riv.length)lr+=D0*(shareOf({...c,riv:[]},ro,q,a)[0]-s)}o.w=Math.round(o.w);want+=o.w});
   const n=shareWork(O,all-b);let done=0,work=0;O.forEach((o,i)=>{done+=n[i];work+=n[i]*o.F;rev+=n[i]*o.price;if(o.m)c.sv0=n[i];else o.last=n[i];delete o.w});
   // Work that was too little for one more sale counts toward tomorrow, as long as somebody is waiting
   const short=done<want;c.part=short?cl(all-b-work,0,2.2):0;want+=b;
-  rev+=b*c.price*(c.bulk?.[1]||0);sold=done+b;c.bulk=null;if(c.k==='hero')rev*=heroPrem();why={...slowBy(c),b,big:work>done?1:0};cap=short?sold:Math.max(sold,cap);mat=(work+b)*k.mat*(c.mx||1);c.rs=say2(c,r,q,cap,want);
+  rev+=b*c.price*(c.bulk?.[1]||0);sold=done+b;c.bulk=null;if(c.k==='hero')rev*=heroPrem();why={...slowBy(c),b,big:work>done?1:0};cap=short?sold:Math.max(sold,cap);mat=(work+b)*k.mat*(c.mx||1);
+  smDay(c,sold,rev,mat,{time:Math.max(0,want-b-done),price:Math.round(lp),riv:Math.round(lr),who:[...c.riv].sort((x,y)=>pull(c,y,q)-pull(c,x,q))[0]?.n},cost);cheapTeam(c);c.rs=say2(c,r,q,cap,want);
  }else{
   wkPre(c);matDeal(c,o);batDay(c,o);c.short=0;
   let left=W*(c.bat?.5:1);const F1=2800;

@@ -8,8 +8,8 @@
 const SERV = {
 clean:{n:'House cleaning',sk:{Organization:1},tier:[[1,150],[2,300],[3,500],[6,1500],[10,3000]],ch:3,fair:200,mat:40,cap:3,pay:100,sz:1,w:'Cleaner',it:'job',ph:'Top to bottom clean'},
 deliver:{n:'Food delivery',job:[['Food delivery',0]],sk:{Athleticism:2},own:'a bike',tier:[[2,150]],die:1,ch:6,fair:150,mat:20,cap:4,pay:120,sz:1,w:'Rider',it:'delivery',its:'deliveries',ph:'Hot in ten minutes'},
-uber:{n:'Uber and taxi rides',sk:{Social:1},own:'a car',tier:[[1,50],[2,150],[3,400],[6,550],[10,2000]],die:1,ch:6,fair:120,mat:30,cap:6,pay:150,sz:1,w:'Driver',it:'ride',ph:'City ride'},
-petcare:{n:'Pet training',sk:{Pet:1},tier:[[1,50],[2,300],[3,400],[6,1000],[10,10000]],ch:5,fair:600,mat:60,cap:1.5,pay:250,sz:.95,w:'Pet trainer',it:'session',ph:'Good dog class'},
+uber:{n:'Uber and taxi rides',up:.09,sk:{Social:1},own:'a car',tier:[[1,50],[2,150],[3,400],[6,550],[10,2000]],die:1,ch:6,fair:120,mat:30,cap:6,pay:150,sz:1,w:'Driver',it:'ride',ph:'City ride'},
+petcare:{n:'Pet training',up:.09,sk:{Pet:1},tier:[[1,50],[2,300],[3,400],[6,1000],[10,10000]],ch:5,fair:600,mat:60,cap:1.5,pay:250,sz:.95,w:'Pet trainer',it:'session',ph:'Good dog class'},
 chef:{n:'Private chef',job:[['Kitchen porter',4]],sk:{Cooking:5},mul:200,ch:4,fair:500,mat:130,cap:1.8,pay:250,sz:.9,w:'Chef',it:'dinner',ph:'Dinner at your house'},
 photo:{n:'Photography',job:[['News photographer',1]],sk:{Photography:1},mul:100,ch:4,fair:350,mat:30,cap:2,pay:200,sz:.9,w:'Photographer',it:'shoot',ph:'Family photo shoot'},
 video:{n:'Video making',job:[['News photographer',1]],sk:{Photography:5},tier:[[5,1500]],ch:1,fair:1500,mat:150,cap:.6,pay:400,sz:.8,w:'Videographer',it:'video',ph:'Wedding video'},
@@ -27,7 +27,7 @@ arch:{n:'Architecture',job:[['Construction apprentice',2]],sk:{Hardworking:8},mu
 land:{n:'Landscaping',job:[['Construction apprentice',2]],sk:{Hardworking:8},mul:350,days:2,ch:4,fair:450,mat:110,cap:1.8,pay:200,sz:1,w:'Landscaper',it:'yard',ph:'Weekend yard makeover'},
 fix:{n:'Car repair',job:[['Car repairman',1]],sk:{Hardworking:4},mul:450,ch:3,fair:900,mat:330,cap:1.3,pay:250,sz:1,w:'Mechanic',it:'repair',ph:'Fixed by Friday'},
 pilot:{n:'Private flights',job:[['Pilot trainee',1]],sk:{Flying:10},own:'a helicopter or plane',mul:1150,ch:2,fair:9000,mat:3800,cap:.4,pay:1500,sz:.6,w:'Pilot',it:'flight',ph:'Fly over the city'},
-bounty:{n:'Bounty hunting',or:{Fighting:5,Aiming:5},tier:[[5,3000],[6,6000],[10,10000]],ch:3,fair:3000,mat:300,cap:.4,pay:900,sz:.6,w:'Bounty hunter',it:'catch',its:'catches',ph:'We always find them'},
+bounty:{n:'Bounty hunting',up:.12,or:{Fighting:5,Aiming:5},tier:[[5,3000],[6,6000],[10,10000]],ch:3,fair:3000,mat:300,cap:.55,pay:900,sz:.6,w:'Bounty hunter',it:'catch',its:'catches',ph:'We always find them'},
 law:{n:'Law office',job:[['Amateur lawyer',1]],sk:{Debate:5},mul:250,ch:3,fair:1500,mat:100,cap:.8,pay:550,sz:1,w:'Lawyer',it:'case',ph:'Case review'},
 guards:{n:'Bodyguards for hire',job:[['Police officer trainee',1],['Dojo helper',1]],sk:{Fighting:4},mul:150,ch:4,fair:900,mat:80,cap:1,pay:350,sz:1,w:'Bodyguard',it:'booking',ph:'Night escort',x:1},
 sitter:{n:'Babysitting',sk:{Social:2},mul:60,grp:['kid',[[2,2],[8,3],[14,4]]],ch:5,fair:180,mat:10,cap:3,pay:120,sz:.9,w:'Babysitter',it:'evening',ph:'Date night sitter',x:1},
@@ -119,11 +119,11 @@ const PEOPLE = ['Mia','Otis','Priya','Hank','Lola','Theo','Wren','Gus','Nadia','
 /* Choices. Each option: [label, effect]. f money, p fame, m mood, q quality for a few days, w raise, c work done today, L what can come back later: [chance, title, text, effect].
    A third entry means only that type of factory gets the question. */
 const SMALL = {
-Service:[
+Service:[ // The job offer has to stay number 3, see POACH in biz.js
  ['$ wants Friday off, but a big client booked today.',[['Say yes',{m:9,c:-.5}],['Say no',{m:-12}],['Pay extra to stay',{f:-150,m:4}]]],
  ['A customer says $ was rude.',[['Say sorry and give a refund',{f:-200,p:.4}],['Back $ up',{m:8,p:-.5}],['Ignore it',{L:[.5,'The rude review spread','People are sharing it.',{p:-2.5}]}]]],
  ['$ found a faster way to work. It skips a step.',[['Try it',{c:.3,L:[.35,'That skipped step mattered','A customer wants their money back.',{f:-700,p:-1.5}]}],['Do it the right way',{q:.03}]]],
- ['A rival offered $ a job.',[['Give a raise',{w:1,m:14}],['Remind $ why you’re better',{L:[.45,'$ left for a rival','They took the other job.',{quit:1}]}]]],
+ ['A rival offered $ a job.',[['Give a 6% raise',{w:1,m:14}],['Remind $ why you’re better',{L:[.3,'$ left for a rival','They took the other job.',{quit:1}]}]]],
  ['$ wants a day of training.',[['Pay for it',{f:-250,c:-.6,sk:1}],['Not today',{m:-4}]]],
  ['A customer tipped $ in front of everyone.',[['Let $ keep it',{m:8}],['Split it with the team',{m:-3,all:4}]]],
  ['$ broke something at a customer’s place.',[['Tell them and pay',{f:-300,p:.5}],['Say nothing',{L:[.5,'They found out','The customer told the Daily Bugle.',{p:-3,f:-400}]}]]],
