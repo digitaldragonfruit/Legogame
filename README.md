@@ -44,8 +44,8 @@ A solo game keeps a copy of its last 5 mornings. Everybody can go back to one of
 | `public/casino.js` | The casino in the back room of the hideout: chips, blackjack and Texas Hold'em, and how people there play |
 | `public/food.js` | The Food app: every food, best deal first, and where to buy it |
 | `public/folders.js` | The home screen: moving apps around and folders |
-| `public/lead.js` | The sales manager of a service company: who sold what, why customers left, the best price and training |
-| `public/crew.js` | Teams inside a service company: leads, what they are good at, bonuses, and sales teams that bring in customers |
+| `public/lead.js` | The Sales page of a service company: the sales manager, the salespeople who find customers, why customers left and the best price |
+| `public/crew.js` | Teams of workers inside a service company: leads, what they are good at and bonuses |
 | `public/dividend.js` | Dividends: getting money out of a company, by hand or a part of each day's profit |
 | `public/debt.js` | Loans, missed payments, closing a company, bankruptcy, selling an app and going hungry |
 | `lib/game.mjs` | What the server does: parties, the clock, skip votes and shared events |

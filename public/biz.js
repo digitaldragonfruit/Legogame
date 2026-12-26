@@ -3,7 +3,7 @@
 const PLACE = ['City','Country','World'], ADW = {nat:['National TV ad',8000,3,1],wor:['World campaign',60000,3,2]}, ALLADS = {...ADS,...ADW};
 const PAYUP = .03, COMEUP = .1; // how much more people pay, and how many more come, for each step of the team’s skill, see skUp. up on a service replaces the first one
 const kd = c => c.t==='Service'?SERV[c.k]:c.t==='Manufacturing'?FIELDS[c.k]:{};
-const kName = c => c.t==='Corp'?c.kind:c.t==='Manufacturing'?(c.k==='other'?c.desc:kd(c).n):c.t==='Service'?kd(c).n:{Software:'Software',Investing:'Investment firm',Rental:'Rental company'}[c.t];
+const kName = c => c.t==='Corp'?c.kind:c.t==='Manufacturing'?(c.k==='other'?c.desc:kd(c).n):c.t==='Service'?kd(c).co||kd(c).n:{Software:'Software',Investing:'Investment firm',Rental:'Rental company'}[c.t];
 const skServ = k => {const v=SERV[k];if(v.team)return (S.team?.m.length||0)>0;if(v.any)return Object.values(S.skills).some(x=>x>=v.any);if(v.or)return Object.entries(v.or).some(([s,n])=>S.skills[s]>=n);return Object.entries(v.sk||{}).every(([s,n])=>S.skills[s]>=n)};
 // Work experience: how far you got in each job, kept after you leave it. -1 = you never worked there.
 const expOf = n => Math.max(S.exp?.[n]??-1,S.job&&JOBS[S.ji]?.n===n&&(S.jl||S.jd)?S.jl:-1);
@@ -13,12 +13,11 @@ const rankN = ([n,l]) => low1(l?JOBS.find(j=>j.n===n).path[l-1][0]:{'Food delive
 const needJob = v => v.job?'experience as '+v.job.map(j=>an(rankN(j))).join(', ').replace(/, ([^,]*)$/,' or $1'):'';
 const needSk = v => v.team?'A super team with somebody in it':v.any?'Any skill at level '+v.any:v.or?Object.entries(v.or).map(x=>x.join(' ')).join(' or '):Object.entries(v.sk).map(x=>x.join(' ')).join(', ')||'No skill needed';
 const needServ = v => needSk(v)+(v.job?' and '+needJob(v):'');
-// Only the people who do the work count, not a sales team
-const avgSk = c => {const l=doers(c);return l.length?sum(l,w=>w.sk)/l.length:0};
+const avgSk = c => {const l=c.team||[];return l.length?sum(l,w=>w.sk)/l.length:0};
 const workOf = w => wF(w)*(.6+.1*w.sk)*cl(.55+w.mood/130,.55,1.15);
 // What you can see of somebody's work: a slow worker looks like anybody else until people complain
 const seenOf = w => workOf(w)/(w.flaw==='slow'&&!w.caught?.75:1);
-const teamWork = (c,of=workOf) => (c.k==='hero'?Math.min(sum(c.team,of)*1.6,heroCap()/.9):sum(doers(c),w=>of(w)*paceOf(c,w))+botWork(c)+helpW(c))*cl(1+(c.cm||0)/Math.max(1,doers(c).length)*(Math.abs(c.cm)>1?1:1.6),.4,1.6)*(1+.6*(c.up||0));
+const teamWork = (c,of=workOf) => (c.k==='hero'?Math.min(sum(c.team,of)*1.6,heroCap()/.9):sum(c.team,w=>of(w)*paceOf(c,w))+botWork(c)+helpW(c))*cl(1+(c.cm||0)/Math.max(1,c.team.length)*(Math.abs(c.cm)>1?1:1.6),.4,1.6)*(1+.6*(c.up||0));
 const mates = c => c.grp?S.cos.filter(x=>x!==c&&x.grp===c.grp):[], partner = c => {const m=mates(c);return m.find(x=>x.t==='Software')||m[0]};
 const joinQ = c => {const n=mates(c).length;return n?Math.min(.11,.05+.02*n):0};
 const teamQ = c => .82+.045*avgSk(c)+(c.qb||0)+joinQ(c)+(c.t==='Service'&&skServ(c.k)?.03:0)+(c.arc?.07:0)+(c.k==='hero'?heroQ():0)+fineOf(c)*.5;
@@ -28,7 +27,7 @@ const worthOf = c => kd(c).fair*(1+(kd(c).up||PAYUP)*skUp(c)+fineOf(c)), drawOf 
 const lvls = p => sum(Object.values(p.lv||{}),x=>x);
 const fairOf = p => p.F*(1+.06*lvls(p));
 const prodQ = (c,p) => teamQ(c)+(p.own?-.1+sum(Object.entries(p.lv),([b,n])=>n*(c.want?.includes(b)?.13:.065))+(p.base||0):0)-(p.copied?.12:0);
-const wage = c => sum(c.team,w=>payOf(c,w))*(c.t==='Service'?1+(c.up||0)*.6:1)+(c.mgr?600:0)+(c.hm?HMPAY:0)+(c.sm?SMPAY:0)+(c.prods||[]).filter(p=>p.pm).length*450;
+const wage = c => sum(c.team,w=>payOf(c,w))*(c.t==='Service'?1+(c.up||0)*.6:1)+(c.mgr?600:0)+(c.hm?HMPAY:0)+(c.sm?SMPAY+repPay(c):0)+(c.prods||[]).filter(p=>p.pm).length*450;
 const avgProfit = c => c.hist.length?sum(c.hist.slice(-7),x=>x)/Math.min(7,c.hist.length):0;
 // What a week usually makes. A company's first good day doesn't count as a whole week
 const steady = c => c.hist.length?sum(c.hist.slice(-7),x=>x)/cl(c.hist.length,5,7):0;
@@ -46,10 +45,12 @@ const pf = r => cl(2-1.02*r,.02,1.5);
 const att = (r,q,f,aim) => (pf(r)**2.3*q**.7*(aim==='cheap'?1.3:.95)+pf(r)**1.1*q**2.6*(aim==='best'?1.3:.95)+pf(r)**1.4*q*(.65+f/70)*(aim==='trust'?1.3:.95))/3;
 // How strong a rival looks to your customers. People who want the best at a service company barely care that somebody else is cheaper. They leave for somebody better, and being huge only helps so much
 const proud = c => c.t==='Service'&&c.aim==='best';
-const pull = (c,x,q) => proud(c)?Math.min(x.s,1.5)*att(x.pr<1?1-(1-x.pr)*.2:x.pr,x.q,35)*cl((x.q/q)**3,.35,1.5):x.s*att(x.pr,x.q,35);
-const shareOf = (c,r,q,a,lock) => {const f=c.pop[a]||0,aw=f/(f+25),m=att(r,q,f,c.aim)*aw,k=kd(c),o=sum(c.riv,x=>pull(c,x,q))*.5*(k.comp||1)*(lock?.75:1)*[1,1.25,1.5][a]+[0,.5,.9][a];return [m/(m+o+.12),Math.sqrt(aw)]};
+// A name people know keeps customers at a service company when a rival goes cheaper, whoever they are: from 0 (nobody knows you yet) to 1. It has to be earned, and it goes away when people forget you
+const trusted = (c,a=0) => c.t==='Service'?cl(((c.pop?.[a]||0)-20)/45,0,1):0;
+const pull = (c,x,q,a=0) => {const t=trusted(c,a),p=x.pr<1?1-(1-x.pr)*(1-.8*t)*(proud(c)?.2:1):x.pr,s=proud(c)?Math.min(x.s,1.5):x.s-Math.max(0,x.s-1.5)*t;return s*att(p,x.q,35)*(proud(c)?cl((x.q/q)**3,.35,1.5):1)};
+const shareOf = (c,r,q,a,lock) => {const f=c.pop[a]||0,aw=f/(f+25),m=att(r,q,f,c.aim)*aw,k=kd(c),o=sum(c.riv,x=>pull(c,x,q,a))*.5*(k.comp||1)*(lock?.75:1)*[1,1.25,1.5][a]+[0,.5,.9][a];return [m/(m+o+.12),Math.sqrt(aw)]};
 const cityShare = (c,a=0) => {if((c.reach||0)<a||!c.live)return 0;if(c.t==='Service')return shareOf(c,c.price/worthOf(c),teamQ(c),a)[0]*Math.sqrt(c.pop[a]/(c.pop[a]+25));const ps=(c.prods||[]).filter(p=>!p.big&&p.on);if(c.t==='Software'){const l=c.progs.filter(p=>p.live);return l.length?cl(sum(l,p=>p.h/100)*c.pop[a]/(c.pop[a]+90)*.6,0,.95):0}return ps.length?sum(ps,p=>shareOf(c,p.price/fairOf(p),prodQ(c,p),a,p.lock)[0]*Math.sqrt(c.pop[a]/(c.pop[a]+25)))/Math.max(1,ps.length):0};
-const say2 = (c,r,q,cap,want) => {const l=c.riv.filter(x=>x.pr<r*.85)[0],o=[];o.push(l?`“${l.n} is a lot cheaper.”`:r>1.3?'“Way too expensive for what it is.”':r<.7?'“How is this so cheap? I told all my friends.”':q>1.15?'“Better than anything else in the city.”':q<.9?'“It’s not very good, honestly.”':'“Does what it says. Fair price.”');o.push(want>cap?'“Sold out again by the time I got there.”':want<cap*.5?'“Never heard of them until today.”':c.ads.length?'“Saw them in the paper and had to try it.”':'“My neighbor told me about it.”');return o};
+const say2 = (c,r,q,cap,want) => {const l=c.riv.filter(x=>x.pr<r*.85)[0],o=[];o.push(l&&trusted(c)>.5?`“${l.n} is cheaper, but I know these people. I’m staying.”`:l?`“${l.n} is a lot cheaper.”`:r>1.3?'“Way too expensive for what it is.”':r<.7?'“How is this so cheap? I told all my friends.”':q>1.15?'“Better than anything else in the city.”':q<.9?'“It’s not very good, honestly.”':'“Does what it says. Fair price.”');o.push(want>cap?'“Sold out again by the time I got there.”':want<cap*.5?'“Never heard of them until today.”':c.ads.length?'“Saw them in the paper and had to try it.”':'“My neighbor told me about it.”');return o};
 // Good and bad news about a service company gets around over a few days, not all at once
 const talk = (c,p) => {if(c.t==='Service')c.buzz=(c.buzz||0)+p;else c.pop[0]=cl(c.pop[0]+p,1,100)};
 const effect = (c,e,who) => {
@@ -101,13 +102,13 @@ function shareWork(O,room){
  while(did){did=0;for(const i of by)if(n[i]<O[i].w&&O[i].F<=left+1e-9){n[i]++;left-=O[i].F;did=1}}
  return n}
 // Everything that kept the team from doing a normal day of work, for the company page. It runs in the morning, when S.day is already the next day
-const slowBy = c => {const tr=doers(c).filter(w=>w.trd===S.day-1).map(w=>w.n);return {tr,off:(c.cm||0)+trainOff(c)*tr.length<-.05?1:0,sad:c.team.filter(w=>w.mood<50).length,slow:c.team.some(w=>w.flaw==='slow'&&!w.caught)?1:0}};
+const slowBy = c => {const tr=c.team.filter(w=>w.trd===S.day-1).map(w=>w.n);return {tr,off:(c.cm||0)+trainOff(c)*tr.length<-.05?1:0,sad:c.team.filter(w=>w.mood<50).length,slow:c.team.some(w=>w.flaw==='slow'&&!w.caught)?1:0}};
 function sellDay(c,o){
  const k=kd(c),m=M(),sv=c.t==='Service',W=teamWork(c),cost=[];let rev=0,sold=0,cap=0,want=0,mat=0,bad=0,roy=0,cut=0,made=[],why=null;fade(c);
  const area=[1,5,25];
  if(sv){
   const q=teamQ(c),fw=worthOf(c),r=c.price/fw,all=W*k.cap+(c.part||0);cap=Math.floor(all+1e-9);const O=[{F:1,price:c.price,m:1},...(c.sv||[]).filter(o=>o.on)],b=c.bulk?Math.round(cap*c.bulk[0]):0;
-  let lp=0,lr=0,all1=0;O.forEach((o,i)=>{o.w=0;const ro=o.price/(fw*o.F);for(let a=0;a<=c.reach;a++){const [s,w]=shareOf(c,ro,q,a),D0=25*k.sz*k.cap*m.mkt*drawOf(c)*fameMul(c)*appB(c)*area[a]*rnd(.88,1.12)*w/(1+.8*i)/Math.max(1,o.F);o.w+=D0*s;if(!i&&c.crews?.length)all1+=25*k.sz*k.cap*m.mkt*drawOf(c)*fameMul(c)*appB(c)*area[a]*allShare(c,ro,q,a);if(ro>1)lp+=D0*(shareOf(c,1,q,a)[0]-s);if(c.riv.length)lr+=D0*(shareOf({...c,riv:[]},ro,q,a)[0]-s)}if(!i){const x=extraOf(c,o.w,all1);c.sellx=sellers(c).length?Math.round(x):null;o.w+=x}o.w=Math.round(o.w);want+=o.w});
+  let lp=0,lr=0,all1=0;O.forEach((o,i)=>{o.w=0;const ro=o.price/(fw*o.F);for(let a=0;a<=c.reach;a++){const [s,w]=shareOf(c,ro,q,a),D0=25*k.sz*k.cap*m.mkt*drawOf(c)*fameMul(c)*appB(c)*area[a]*rnd(.88,1.12)*w/(1+.8*i)/Math.max(1,o.F);o.w+=D0*s;if(!i&&repsOf(c).length)all1+=25*k.sz*k.cap*m.mkt*drawOf(c)*fameMul(c)*appB(c)*area[a]*allShare(c,ro,q,a);if(ro>1)lp+=D0*(shareOf(c,1,q,a)[0]-s);if(c.riv.length)lr+=D0*(shareOf({...c,riv:[]},ro,q,a)[0]-s)}if(!i){const x=extraOf(c,o.w,all1);c.sellx=repsOf(c).length?Math.round(x):null;o.w+=x}o.w=Math.round(o.w);want+=o.w});
   const n=shareWork(O,all-b);let done=0,work=0;O.forEach((o,i)=>{done+=n[i];work+=n[i]*o.F;rev+=n[i]*o.price;if(o.m)c.sv0=n[i];else o.last=n[i];delete o.w});
   // Work that was too little for one more sale counts toward tomorrow, as long as somebody is waiting
   const short=done<want;c.part=short?cl(all-b-work,0,2.2):0;want+=b;

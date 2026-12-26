@@ -3,6 +3,7 @@
 // job = the experience you need before you can do it on your own, any one of them: [job in JOBS, promotions]. 0 = you worked there a day.
 // It follows the job cards. Work that only needs an ad on its card (cleaning, rides, pets, ads, hacking, dance, coaching, bounties, detective) has none.
 // grp = work for a whole group at once: [who comes, [skill level, most people you can take]]. tier and mul are then the money for each person.
+// co = what it's called as a company, does = what the workers do there, pr = what the price is, if that isn't clear.
 // days = how many days one job takes ('die' = roll for it). The money comes when it's done.
 // tier = [skill level, money per job]. ch = sixths chance of a client each day. fair/mat/cap/pay = numbers used once it becomes a company.
 const SERV = {
@@ -20,7 +21,7 @@ teach:{n:'Tutoring',job:[['Teacher',1]],sk:{Social:2,Intelligence:2},mul:50,grp:
 dance:{n:'Dance studio',sk:{Acting:3},own:'the dance studio for the day',tier:[[3,150],[6,350],[8,750],[10,1000],[12,1500],[14,2000],[16,3000]],grp:['student',[[3,3],[14,4],[16,5]]],ch:3,fair:300,mat:40,cap:2.5,pay:200,sz:.8,w:'Dance teacher',it:'class',its:'classes',ph:'Beginner class'},
 act:{n:'Acting',job:[['Actor',1]],sk:{Acting:5},tier:[[5,650]],ch:5,fair:900,mat:60,cap:1,pay:400,sz:.7,w:'Actor',it:'show',ph:'Birthday superhero'},
 coach:{n:'Skill coaching',any:10,own:'a computer',tier:[[10,350],[11,750],[12,1000],[13,1500],[14,2000],[16,3000]],grp:['student',[[10,1],[13,2]]],ch:3,fair:700,mat:30,cap:1.3,pay:400,sz:.7,w:'Coach',it:'lesson',ph:'Learn from the best'},
-sales:{n:'Car sales',job:[['Car salesman',0]],sk:{Debate:2},mul:200,ch:2,fair:800,mat:120,cap:1,pay:300,sz:.8,w:'Salesperson',it:'sale',ph:'We find your car'},
+sales:{n:'Car sales',job:[['Car salesman',0]],sk:{Debate:2},mul:200,ch:2,fair:800,mat:120,cap:1,pay:300,sz:.8,w:'Car crew',it:'car',ph:'Shiny used car',co:'Car dealership',pr:'What you keep of each car',does:'They clean the cars, take people on test drives and hand over the keys.'},
 realtor:{n:'Realtor office',job:[['Realtor',1]],sk:{Debate:5},own:'a $500 license',mul:300,ch:2,fair:1600,mat:120,cap:.7,pay:450,sz:.8,w:'Realtor',it:'sale',ph:'Sold in a week'},
 build:{n:'Construction crew',job:[['Construction apprentice',1]],sk:{Hardworking:8},mul:300,days:2,ch:5,fair:1200,mat:450,cap:1,pay:300,sz:1.1,w:'Builder',it:'job',ph:'New porch'},
 arch:{n:'Architecture',job:[['Construction apprentice',2]],sk:{Hardworking:8},mul:700,days:3,ch:1,fair:3500,mat:300,cap:.35,pay:600,sz:.6,w:'Architect',it:'design',ph:'Dream house plans'},

@@ -67,11 +67,23 @@ test('when too many companies pile up, the smallest one closes, but never the la
 
 test('a cheaper rival barely hurts a company for people who want the best, but a better one does', () => {
   const g = game(.5), team = [8, 8, 8, 7, 6].map((sk) => ({ sk }));
-  const share = (aim, r, q = 1.18) => g.shareOf({ t: 'Service', k: 'sales', aim, pop: [60, 0, 0], riv: r ? [{ s: 1, q: 1, pr: 1, ...r }] : [], team }, .95, q, 0)[0];
-  const lost = (aim) => 1 - share(aim, { pr: .7 }) / share(aim, { pr: 1 });
+  const share = (aim, r, q = 1.18, pop = 60) => g.shareOf({ t: 'Service', k: 'sales', aim, pop: [pop, 0, 0], riv: r ? [{ s: 1, q: 1, pr: 1, ...r }] : [], team }, .95, q, 0)[0];
+  const lost = (aim, pop) => 1 - share(aim, { pr: .7 }, 1.18, pop) / share(aim, { pr: 1 }, 1.18, pop);
   assert.ok(lost('best') < .04, 'lost ' + lost('best'));
-  assert.ok(lost('cheap') > .1, 'lost ' + lost('cheap'));
+  assert.ok(lost('cheap', 15) > .1, 'lost ' + lost('cheap', 15));
   assert.ok(share('best', { q: 1.3 }) < share('best', { q: 1 }) - .1);
+});
+
+test('a name people know keeps bargain hunters too, but not if you ask far more yourself', () => {
+  const g = game(.5), team = [8, 8, 8, 7, 6].map((sk) => ({ sk }));
+  const share = (aim, pop, x, r = .95, k = {}) => g.shareOf({ t: 'Service', k: 'sales', aim, pop: [pop, 0, 0], riv: [{ s: 1, q: 1, pr: 1, ...x }], team, ...k }, r, 1.18, 0)[0];
+  for (const aim of ['cheap', 'trust']) {
+    const kept = (pop, x) => share(aim, pop, x) / share(aim, pop, {});
+    assert.ok(kept(70, { pr: .75 }) > .95);
+    assert.ok(kept(70, { pr: .66, s: 2.4 }) > kept(15, { pr: .66, s: 2.4 }) + .2);
+    assert.ok(share(aim, 70, { pr: .75 }, 1.4) < share(aim, 70, {}) * .75);
+  }
+  assert.equal(share('cheap', 70, { pr: .75 }, .95, { t: 'Manufacturing' }) < share('cheap', 70, {}, .95, { t: 'Manufacturing' }) * .92, true);
 });
 
 test('news gets around over a few days, and forgetting stays slow until the fifth quiet day', () => {
