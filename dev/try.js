@@ -1,7 +1,7 @@
 'use strict';
 /* A test city for trying new things in a company, on test sites only (see build.mjs). The real site never gets this file.
    The page has no lego-online tag, so it never talks to the server and can't reach anybody's real game. It only remembers itself on this phone. */
-const TRYK = 'try-teams-3';
+const TRYK = 'try-firm-1';
 const tryKeep2 = () => {try{localStorage.setItem(TRYK,JSON.stringify({S,U:{...U,neg:null},D}))}catch{}};
 const tryLoad = () => {try{const x=JSON.parse(localStorage.getItem(TRYK));if(!x?.S?.cos?.length)return 0;S=link(Object.assign(fresh(),x.S));U=x.U;D=x.D||{};return 1}catch{return 0}};
 // Nothing in here should end because you forgot to eat, or because of a fire or a kidnapping
@@ -31,12 +31,13 @@ function tryNew(mode){
  const mk=(bo,l)=>{const k={id:++S.nid,bo,nm:''};a.crews=[...(a.crews||[]),k];l.forEach(i=>a.team[i].tm=k.id);const w=a.team[l[0]];w.pay=leadPay(w);putLead(a,k,w)};
  mk(1,[0,1,2,3,4,5]);mk(0,[6,7,8,9,10]);
  a.sm={...smCand(a),tr:1,pr:1,did:[]};a.reps=[repOne(a,7),repOne(a,4)];a.grew=b.grew=1;const f=tryFactory();
- tryDays(5);S.inbox=[];S.news=[];S.left=360;S.run=0;for(const c of [a,b,f])if(S.cos.includes(c))newChoices(c);
- A.co(f.id,'sales');sheet('tryhi');draw();tryKeep2()}
-SH.tryhi = () => `<h2>This is a test city</h2><p>Nothing here touches your real game, so break whatever you want. You have three companies on day ${S.day}:</p><ul class="pl"><li><b>Titan Works</b> is a weapons factory with a pistol, a rifle and a suit that isn’t for sale yet. Everything new is in Sales: who can buy what, demonstrations and sales teams.</li><li><b>Fast Cars</b> has ${S.cos.find(c=>c.k==='sales')?.team.length||12} workers who get the cars ready and hand them over.</li><li><b>Sparkle Clean</b> already has two teams, a sales manager and two salespeople.</li></ul><p>Tap <b>Test city</b> at the top any time to switch company, skip days or start over.</p>${btn('Go to Titan Works','tryco|weapons','b')}${btn('Go to Fast Cars','tryco|sales','w')}${btn('Go to Sparkle Clean','tryco|clean','w')}`;
+ const g=A.dMake('Investing','firm',{n:'Bricker Capital',funds:20000,live:1});g.iv.rep=20;g.iv.per=1;g.iv.story=3;
+ tryDays(5);S.inbox=[];S.news=[];S.left=360;S.run=0;for(const c of [a,b,f,g])if(S.cos.includes(c))newChoices(c);
+ A.co(g.id,'today');sheet('tryhi');draw();tryKeep2()}
+SH.tryhi = () => `<h2>This is a test city</h2><p>Nothing here touches your real game, so break whatever you want. You have four companies on day ${S.day}:</p><ul class="pl"><li><b>Bricker Capital</b> is an investment firm people trust. Raise money, use it for anything, then skip days and see if you can pay it back.</li><li><b>Titan Works</b> is a weapons factory with a pistol, a rifle and a suit that isn’t for sale yet. Everything new is in Sales: who can buy what, demonstrations and sales teams.</li><li><b>Fast Cars</b> has ${S.cos.find(c=>c.k==='sales')?.team.length||12} workers who get the cars ready and hand them over.</li><li><b>Sparkle Clean</b> already has two teams, a sales manager and two salespeople.</li></ul><p>Tap <b>Test city</b> at the top any time to switch company, skip days or start over.</p>${btn('Go to Bricker Capital','tryco|firm','b')}${btn('Go to Titan Works','tryco|weapons','w')}${btn('Go to Fast Cars','tryco|sales','w')}${btn('Go to Sparkle Clean','tryco|clean','w')}`;
 SH.demo = () => `<h2>Test city</h2><p>${MODES[S.mode].n}, day ${S.day}. Your real game is safe.</p><p class="lab">Go to</p>${S.cos.map(c=>btn(esc(c.n),'tryco|'+c.k,'b')).join('')}<p class="lab">Let time pass</p>${btn('Skip 1 day','tryskip|1','w')}${btn('Skip 7 days','tryskip|7','w')}${sm('Your daily choices get answered for you.')}<p class="lab">Start over on</p><div class="two">${Object.entries(MODES).map(([k,m])=>btn(m.n,'trynew|'+k,k===S.mode?'g':'w')).join('')}</div>`;
 A.demo = () => {U.lock=0;sheet('demo')};
-A.tryco = k => {const c=S.cos.find(c=>c.k===k);U.sheet=null;if(c)A.co(c.id,c.t==='Manufacturing'?'sales':'team')};
+A.tryco = k => {const c=S.cos.find(c=>c.k===k);U.sheet=null;if(c)A.co(c.id,c.t==='Investing'?'today':c.t==='Manufacturing'?'sales':'team')};
 A.tryskip = n => {const id=S.co?.id,tab=U.tab;tryDays(+n);if(S.cos.some(c=>c.id===id))A.co(id,tab||'team');U.sheet=null;sheet('trydid',+n)};
 SH.trydid = n => `<h2>Day ${S.day}</h2>${S.cos.map(c=>{const h=(c.hist||[]).slice(-n);return kv(esc(c.n)+(n>1?', a day':''),sg(Math.round(sum(h,x=>x)/Math.max(1,h.length))))}).join('')||'<p>All your companies are gone. Start over from Test city.</p>'}${btn('OK','close','yl')}`;
 A.trynew = m => {if(MODES[m])tryNew(m)};

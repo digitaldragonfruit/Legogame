@@ -32,7 +32,7 @@ const avgProfit = c => c.hist.length?sum(c.hist.slice(-7),x=>x)/Math.min(7,c.his
 // What a week usually makes. A company's first good day doesn't count as a whole week
 const steady = c => c.hist.length?sum(c.hist.slice(-7),x=>x)/cl(c.hist.length,5,7):0;
 const coVal = (c=S.co) => {if(!c)return 0;if(c.t==='Corp')return c.priv?c.val+Math.max(0,c.funds):S.px[c.k].at(-1)*STK.find(s=>s[0]===c.k)[2];
- if(c.t==='Investing')return Math.max(0,20*Math.max(0,steady(c))+c.funds-(c.iv.owe||0));
+ if(c.t==='Investing')return Math.max(0,ivRaw(c));
  if(c.t==='Rental')return Math.max(0,c.funds+5*Math.max(0,steady(c)));
  return Math.max(0,Math.round((20*Math.max(0,steady(c))+150*Math.max(0,c.pop[0]-10)+c.funds+.5*(c.whc||0)+sum((c.prods||[]).filter(p=>p.own),p=>5000*(1+lvls(p)))+(c.suit?.3*suitSpent(c.suit):0))/1000)*1000)};
 // Investors will pay a little for a good idea, even before it makes money
@@ -57,7 +57,7 @@ const effect = (c,e,who) => {
  const w=c.team?.find(x=>x.n===who),p=(c.progs||[]).find(x=>x.n===who);
  if(e.f)c.funds+=e.f;if(e.p)talk(c,e.p);if(e.m&&w)w.mood=cl(w.mood+e.m,0,100);if(e.all)c.team.forEach(x=>x.mood=cl(x.mood+e.all,0,100));
  if(e.q){c.qb=Math.min(.2,(c.qb||0)+e.q);c.qd=6}if(e.w&&w)w.pay=round5(w.pay*(c.t==='Service'?1.06:1.15));if(e.c)c.cm=(c.cm||0)+e.c;if(e.sk&&w)w.sk=Math.min(10,w.sk+1);if(e.quit&&w&&c.team.length>1)c.team=c.team.filter(x=>x!==w);
- if(e.h&&p)p.h=cl(p.h+e.h,5,100);if(e.hall)c.progs.forEach(x=>x.h=cl(x.h+e.hall,5,100));if(e.mat){c.mx=e.mat;c.mxd=5}if(e.bulk)c.bulk=e.bulk;if(e.rep)c.iv.rep=Math.max(0,c.iv.rep+e.rep);
+ if(e.h&&p)p.h=cl(p.h+e.h,5,100);if(e.hall)c.progs.forEach(x=>x.h=cl(x.h+e.hall,5,100));if(e.mat){c.mx=e.mat;c.mxd=5}if(e.bulk)c.bulk=e.bulk;if(e.rep)c.iv.rep=Math.max(Math.min(0,c.iv.rep),c.iv.rep+e.rep);
  if(e.v){const [ch,u,d]=e.v,x=Math.random()<ch?u:d,a=S.px[c.k];if(c.priv)c.val=Math.round(c.val*(1+x));else a[a.length-1]=Math.max(5,+(a.at(-1)*(1+x)).toFixed(0));c.mul=(c.mul||1)*(1+x*.5);c.lastv=x}
  if(e.L)c.later.push({d:S.day+ri(1,3),L:e.L,who})};
 const fill = (t,c,who) => t.replace(/\$(?!\d)/g,who||'they').replace(/#/g,who||'it').replace(/~/g,low1(kd(c).risk||'a bug'));
@@ -169,12 +169,6 @@ function softDay(c,o){
  for(const x of swCli(c))rev+=x.swf||0;appAds(c);
  report(c,rev,cost,live.length,3,0);rivalsSoft(c,o)}
 function rivalsSoft(c,o){if(c.riv.length<M().max&&Math.random()<M().riv*.7){const x=newRival(c);if(x)o.push([x.n+' is now competing with '+esc(c.n)])}c.riv.forEach(x=>{x.war=0;x.s=cl(x.s*rnd(.98,1.03),.3,2)})}
-const PUT = {safe:['Bank bonds','About 1% a day. Almost never drops',.009,.004],mix:['City stocks','About 2% a day. Some days drop 5%',.021,.05],wild:['Risky startups','About 3% a day. Can drop 20% overnight',.03,.15]};
-function investDay(c,o){
- const v=c.iv,m=M(),f0=c.funds,p=PUT[v.put||'safe'];let g=Math.max(0,c.funds)*(p[2]*(1.15-.08*m.start)+rnd(-p[3],p[3])*(m.start>1?1.1:1));v.grow=g;
- const cost=[['Office',200]];if(v.owe&&--v.days<=0){const e=v.owe;if(c.funds+g>=e){c.funds-=e;v.rep+=PERI[v.per][2];o.push([esc(c.n)+' paid its investors back. Reputation went up.'])}else{const s=e-Math.max(0,c.funds+g);v.rep-=Math.max(1,Math.ceil(s/10000));c.funds=Math.min(c.funds,0)-g;mail('Your investors','business','Where is our money?',`You were ${usd(s)} short. Everybody is talking about it.`);if(v.rep<-1){startCase({role:'accused',title:'Fraud',vs:'Your investors',ev:[['Unpaid investors',4]],jail:cl(2*Math.abs(v.rep),2,40)});lawyer('Your investors want you charged with fraud.',S.kase)}}v.owe=0;v.got=0}
- if(v.lie&&Math.random()<.2){v.look=(v.look||0)+1;if(v.look>=3){v.look=0;v.rep=Math.max(0,v.rep-50);v.lie=0;headline(c.n+' lied to its investors','The money didn’t come from where they said.');mail('Daily Bugle','news','Your books didn’t add up','You told people the money came from somewhere it didn’t. Your reputation is ruined.')}}
- report(c,g,cost,0,0,0);c.rs=[v.rep>25?'“My cousin doubled her savings there.”':v.rep>4?'“They paid me back on time.”':'“I don’t know them well enough.”']}
 function rentDay(c,o){
  let rev=0,n=0;fade(c);const it=rentItems(c),ad=c.ads.length>0;for(const x of [...it].reverse()){if(Math.random()<x.ch*(ad?1:.55)*M().mkt){n++;rev+=x.cost*x.r;if(Math.random()<x.lose){(x.kind==='arms'?c.arms:S[x.kind]).splice(x.i,1);mail(c.n,'business','The '+x.n+' never came back','The renter gave a fake name. It’s gone.')}}}
  report(c,rev,[['Ads',sum(c.ads,a=>ALLADS[a][1])],['Parking and care',40*it.length]],n,it.length,0);c.rs=n?['“Clean, and it started right away.”']:['“Do they rent anything good?”']}
